@@ -1,14 +1,14 @@
 # Results
 
-These are the outputs of `uv run scripts/run_scenarios.py --forced-error`: the five scenarios of Part D, plus the optional forced technical error. Everything was run once, with the final prompts.
+The experiment results below come from one run of `uv run scripts/run_scenarios.py --forced-error` with the final prompts. The run covers the five scenarios of Part D and the optional forced technical error.
 
-Each run folder holds three generated files, all with API keys redacted:
+Each experiment run folder holds three generated files, all with API keys redacted:
 
 - `log.json`: the run log, with every question, attempt, decision and feedback (C8, C9);
 - `scenarios.md`: a readable view, with each scenario's input, attempts, the output shown to the user, the API calls and **"Matched expectation: yes/no"** with the checks behind it (D0);
 - `result.json`: the same verdicts, end states and call counts, for machines.
 
-The script generated every file except this one and `manual_check.md`. The numbers below are copied from the `result.json` files.
+The script generated every file in the experiment run folders (`*/20261128-235547*`). The numbers below are copied from their `result.json` files. `manual_check.md` and this index were written by hand. The UI screenshots and their logs come from separate app sessions, described at the end of this page.
 
 ## LLM results (real models)
 
@@ -22,6 +22,7 @@ The Actor is `gpt-6-luna` and the Critic is `claude-haiku-5-5`.
 | S4: rejection and improvement, injected faulty draft | APPROVED (2 attempts: rejected with specific feedback, then corrected) | yes | 1 / 2 |
 
 - Log and summary: [`llm/20261128-235547/`](llm/20261128-235547/scenarios.md)
+- **S1 source:** [`me/summary.txt:6`](../me/summary.txt#L6) states both the field and the university: “סטודנטית שנה שלישית למדעי המחשב באוניברסיטת רייכמן”.
 - **Optional forced technical error:** [`llm/20261128-235547-forced-error/`](llm/20261128-235547-forced-error/scenarios.md) ends in TECHNICAL_ERROR, matched yes, 1 / 1 calls.
   - The Critic was given a 1 ms timeout, so its call could not finish.
   - The SDK reported this as `APIConnectionError: Connection error.`
@@ -46,7 +47,11 @@ Scenario 5 uses the real Actor with `MockRejectEvaluator`, which rejects every a
 
 The screenshots in [`screenshots/`](screenshots/) come from **separate live sessions of the chat app** (`app.py`), not from the experiment run above. They use the same models and one new chat per scenario. Each one shows the Hebrew conversation **and** the inspection panel, which is the checking process: the end state, the evaluator, the scenario ID, every attempt with its decision and feedback, and the path of the JSON log.
 
-The app writes each browser session's log under `llm/` or `mock/` with a random run ID. Those are the paths shown in the panels, so the logs are committed exactly there. They are separate from the experiment run `20261128-235547`. Their answers are a different run, so their wording can differ from the experiment's.
+The app writes one JSON run log per chat and evaluator under `llm/` or `mock/`, with a new run ID for each log. Starting a new chat starts a new set of logs. Each linked log matches the path shown in its screenshot.
+
+**Cost of the screenshot sessions:** 17 API calls. 14 are in the five logs below (8 OpenAI, 6 Anthropic). The other 3 were an earlier S4 capture that was replaced, because the screenshot caught the inspection panel while it was still fading in. That log is not part of the submission, because no screenshot shows it.
+
+### Model evaluation
 
 | Screenshot | Scenario | What it shows | Log shown in the panel |
 |---|---|---|---|
@@ -54,6 +59,9 @@ The app writes each browser session's log under `llm/` or `mock/` with a random 
 | [`s2-follow-up.png`](screenshots/s2-follow-up.png) | S2 | Two turns in one chat; the follow-up "ובאילו טכנולוגיות השתמשת בו?" resolved to StudyBuddy | [`llm/00155129…/log.json`](llm/00155129abb6499e8e88b71721afb42c/log.json) |
 | [`s3-missing-information.png`](screenshots/s3-missing-information.png) | S3 | "אין במקורות שלי מידע על מספר הטלפון שלי." approved | [`llm/62a5afe5…/log.json`](llm/62a5afe5bdd74752be658bae1b0015ad/log.json) |
 | [`s4-rejection-and-correction.png`](screenshots/s4-rejection-and-correction.png) | S4 | The injected faulty draft rejected with specific feedback, then the corrected answer approved | [`llm/171b9938…/log.json`](llm/171b9938c60a4e8da2d26049bed36370/log.json) |
-| [`s5-attempts-exhausted-mock.png`](screenshots/s5-attempts-exhausted-mock.png) | S5, **control-flow test (mock)** | Three mock rejections and the exhausted notice, labelled "מעריך מדומה · בדיקת זרימת הבקרה. לא תוצאה של מודל שפה." | [`mock/023d70e4…/log.json`](mock/023d70e466294adfa4e7fac72ec1d380/log.json) |
 
-**Cost of the screenshot sessions:** 17 API calls. 14 are in the five logs above (8 OpenAI, 6 Anthropic). The other 3 were an earlier S4 capture that was replaced, because the screenshot caught the inspection panel while it was still fading in. That log is not part of the submission, because no screenshot shows it.
+### Control-flow test (mock)
+
+| Screenshot | Scenario | What it shows | Log shown in the panel |
+|---|---|---|---|
+| [`s5-attempts-exhausted-mock.png`](screenshots/s5-attempts-exhausted-mock.png) | S5 | Three mock rejections and the exhausted notice, labelled "מעריך מדומה · בדיקת זרימת הבקרה. לא תוצאה של מודל שפה." | [`mock/023d70e4…/log.json`](mock/023d70e466294adfa4e7fac72ec1d380/log.json) |

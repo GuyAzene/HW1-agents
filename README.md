@@ -9,6 +9,8 @@ A Hebrew Gradio chat that answers questions about one person on their behalf.
 - A rejected answer goes back to the Actor with the feedback, **at most 3 attempts per question, including the first**.
 - The chat shows only approved answers (or a system notice). Every draft, decision and piece of feedback goes to a separate inspection log.
 
+Here "Actor" and "Critic" mean generation and evaluation at run time, in a fixed Python workflow. No model is trained, and no reinforcement learning is involved.
+
 The profile is a **sample profile**: "Noa Peretz" and her companies are fictional, and both background files say so ("פרופיל לדוגמה — הפרטים בדויים").
 
 **Team:** Guy Azene and Yuval Waisemberger.
@@ -55,7 +57,7 @@ The page is laid out right to left:
 - **"הגדרות בדיקה":** test controls for the experiments: a scenario ID, an optional faulty first draft to inject, and a **mock evaluator** checkbox for the control-flow test.
 - **"שיחה חדשה":** starts a new conversation. Use a new chat for each independent scenario, and keep both S2 questions in the same chat, since the second one relies on the first.
 
-Each browser session writes its own JSON run log, under `results/llm/` for the real Critic and under `results/mock/` for the mock.
+The app keeps one JSON run log per chat and evaluator. It stores real Critic logs under `results/llm/` and mock logs under `results/mock/`. Starting a new chat gives subsequent questions new run logs.
 
 ## Running the tests
 
@@ -156,6 +158,6 @@ prompts/               the Actor and evaluator prompts
 me/                    the two background files (sample profile)
 scripts/               run_scenarios.py
 tests/                 pytest suite (fake models, no network)
-results/               scenario runs, screenshot session, manual check, screenshots
+results/               scenario runs, UI screenshot-session logs, manual check, screenshots
 report/                architecture diagram and the report
 ```

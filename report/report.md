@@ -106,16 +106,25 @@ What each box does: `report/architecture.md`.
 
 ## Appendix B: Results
 
+### Model evaluation
+
 | Scenario | End state | Matched expectation |
 |---|---|---|
 | S1: question about existing information | APPROVED (1 attempt) | yes |
 | S2: follow-up question, two turns | APPROVED, APPROVED | yes |
 | S3: detail not in the sources | APPROVED: "the sources have no phone number" | yes |
 | S4: rejection and improvement | APPROVED after 2 attempts (above) | yes |
-| S5: attempts exhausted, **control-flow test (mock)** | ATTEMPTS_EXHAUSTED (3 mock rejections) | yes |
 | Optional: forced technical error | TECHNICAL_ERROR (evaluation not completed) | yes |
 
-- **Logs and per-scenario summaries:** `results/llm/20261128-235547/` and `results/mock/20261128-235547/`.
+- **Logs and per-scenario summaries:** `results/llm/20261128-235547/` and `results/llm/20261128-235547-forced-error/`.
+
+### Control-flow test (mock)
+
+| Scenario | End state | Matched expectation |
+|---|---|---|
+| S5: attempts exhausted | ATTEMPTS_EXHAUSTED (3 mock rejections) | yes |
+
+- **Mock log and summary:** `results/mock/20261128-235547/`.
 - **Manual check:** `results/manual_check.md`.
 - **Screenshots of the chat and the inspection panel:** `results/screenshots/`.
 
