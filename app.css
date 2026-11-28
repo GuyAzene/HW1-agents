@@ -1,0 +1,96 @@
+.gradio-container {
+    max-width: 1120px !important;
+    margin-inline: auto;
+}
+
+#profile-header {
+    margin-block: 1.25rem 1rem;
+    padding-inline: 0.25rem;
+}
+
+#profile-header p {
+    color: var(--body-text-color-subdued);
+    font-size: 0.88rem;
+    margin: 0 0 0.2rem;
+}
+
+#profile-header h1 {
+    font-size: clamp(1.65rem, 4vw, 2.4rem);
+    letter-spacing: -0.025em;
+    margin: 0;
+}
+
+#chat-layout {
+    direction: rtl;
+    gap: 1rem;
+}
+
+/* The built-in toolbar clears only the widget. History lives in the session state. */
+#chat-history .icon-button-wrapper.top-panel {
+    display: none;
+}
+
+#composer {
+    align-items: end;
+}
+
+#chat-layout .inspection {
+    padding: 0.25rem 0.25rem 0.5rem;
+}
+
+#chat-layout .inspection-empty,
+#chat-layout .inspection-mode,
+#chat-layout .attempt-decision {
+    color: var(--body-text-color-subdued);
+}
+
+#chat-layout .inspection-state {
+    font-weight: 700;
+    margin: 0 0 0.2rem;
+}
+
+#chat-layout .inspection-state[data-state="APPROVED"] {
+    color: var(--color-accent);
+}
+
+#chat-layout .inspection-mode {
+    font-size: 0.85rem;
+    margin: 0 0 0.8rem;
+}
+
+#chat-layout .inspection-detail {
+    font-size: 0.85rem;
+    margin-block: 0.4rem;
+    overflow-wrap: anywhere;
+}
+
+#chat-layout .inspection pre {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    margin: 0 0 0.35rem;
+}
+
+#chat-layout .attempt {
+    background: var(--background-fill-secondary);
+    border-radius: 0.75rem;
+    margin-block-start: 0.55rem;
+    padding: 0.75rem;
+}
+
+#chat-layout .attempt h3,
+#chat-layout .attempt p {
+    margin: 0 0 0.35rem;
+    text-align: start;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+}
+
+#chat-layout .attempt h3 {
+    font-size: 0.99rem;
+}
+
+#chat-layout .attempt-decision,
+#chat-layout .feedback-label {
+    font-size: 0.82rem;
+    font-weight: 600;
+}

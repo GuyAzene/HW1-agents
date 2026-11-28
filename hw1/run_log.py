@@ -158,12 +158,22 @@ def _attempt_record(attempt: Attempt) -> dict[str, object]:
 def _without_api_keys(value: object, keys: tuple[str | None, ...]) -> object:
     # Redact values before encoding so the log's keys and JSON structure stay intact.
     if isinstance(value, str):
-        for key in keys:
-            if key:
-                value = value.replace(key, "[redacted]")
-        return re.sub(r"sk-[A-Za-z0-9_-]{16,}", "[redacted]", value)
+        return _redact_text(value, keys)
     if isinstance(value, dict):
         return {name: _without_api_keys(entry, keys) for name, entry in value.items()}
     if isinstance(value, list):
         return [_without_api_keys(entry, keys) for entry in value]
     return value
+
+
+def redact_api_keys(text: str) -> str:
+    """Apply the log's credential redaction to text displayed on screen (E3)."""
+    keys = (os.environ.get("OPENAI_API_KEY"), os.environ.get("ANTHROPIC_API_KEY"))
+    return _redact_text(text, keys)
+
+
+def _redact_text(text: str, keys: tuple[str | None, ...]) -> str:
+    for key in keys:
+        if key:
+            text = text.replace(key, "[redacted]")
+    return re.sub(r"sk-[A-Za-z0-9_-]{16,}", "[redacted]", text)

@@ -52,3 +52,7 @@ TECHNICAL_ERROR_NOTICE = (
 
 # C9: each run has its own directory and a single JSON log.
 RUN_LOG_FILENAME = "log.json"
+
+RESULTS_DIR = PROJECT_ROOT / "results"
+APP_CSS_FILE = PROJECT_ROOT / "app.css"
+GRADIO_PORT = 7861
