@@ -1,15 +1,21 @@
-"""Builds everything the Actor receives: system prompt, background, history and question.
+"""Builds everything the two models receive: prompts, background, history and question.
 
 This mirrors the course twin's context.py (L02 s17), which loads the static
-background and builds the system prompt. Lecture 2 slide 19 splits the context
-the same way: the system prompt holds the instructions and the background, the
-user prompt holds the question, and the conversation history is sent with them.
+background and builds the system prompt. Lecture 2 slide 19 splits the Actor's
+context the same way: the system prompt holds the instructions and the background,
+the user prompt holds the question, and the conversation history is sent with them.
+Lecture 2 slide 20 splits the evaluator's into a System Evaluator and a User Evaluator.
 """
+
+import json
 
 from hw1.config import (
     ACTOR_RETRY_PROMPT_FILE,
+    ACTOR_STYLE_PROMPT_FILE,
     ACTOR_SYSTEM_PROMPT_FILE,
     BACKGROUND_FILES,
+    EVALUATOR_SYSTEM_PROMPT_FILE,
+    EVALUATOR_USER_PROMPT_FILE,
     PROJECT_ROOT,
 )
 
@@ -46,7 +52,8 @@ def build_actor_system_prompt(
         # C7: a correction only counts if the Actor gets both the answer and the feedback.
         raise ValueError("A retry needs both the rejected answer and the feedback.")
 
-    instructions = ACTOR_SYSTEM_PROMPT_FILE.read_text(encoding="utf-8").strip()
+    template = ACTOR_SYSTEM_PROMPT_FILE.read_text(encoding="utf-8").strip()
+    instructions = template.format(answer_style=load_answer_style())
     prompt = f"{instructions}\n\n# Background sources\n\n{background}"
 
     if rejected is not None:
@@ -75,3 +82,49 @@ def build_actor_messages(
     messages += [{"role": turn["role"], "content": turn["content"]} for turn in history]
     messages.append({"role": "user", "content": question})
     return messages
+
+
+def load_answer_style() -> str:
+    """Return the Actor's style rules (prompts/actor_style.md).
+
+    B1d: the evaluator checks the answer against "the style instructions set for the
+    Actor". Both system prompts include this one file, so the rules cannot drift apart.
+    """
+    return ACTOR_STYLE_PROMPT_FILE.read_text(encoding="utf-8").strip()
+
+
+def build_evaluator_system_prompt() -> str:
+    """Return the System Evaluator: the role, criteria a-d, feedback and output rules (B1)."""
+    template = EVALUATOR_SYSTEM_PROMPT_FILE.read_text(encoding="utf-8").strip()
+    return template.format(answer_style=load_answer_style())
+
+
+def build_evaluator_user_message(
+    question: str,
+    answer: str,
+    background: str,
+    history: list[Message],
+) -> str:
+    """Return the User Evaluator: everything needed to judge one candidate answer (B0, B1).
+
+    B0: the question, the candidate answer, the background and the history. The
+    background is needed to check whether the answer's claims are supported.
+    D7: the history is the full displayed history, not the last few turns.
+
+    The background is our own static text, so it stays as readable tagged lines. The
+    parts that come from the user or the Actor go in as one JSON object instead: a text
+    that contains something like "</candidate_answer>" then stays inside its JSON string
+    and cannot fake the end of a block. JSON also keeps every text exactly as it was.
+    """
+    dialogue = {
+        "conversation_history": [
+            {"role": turn["role"], "content": turn["content"]} for turn in history
+        ],
+        "user_question": question,
+        "candidate_answer": answer,
+    }
+    template = EVALUATOR_USER_PROMPT_FILE.read_text(encoding="utf-8").strip()
+    return template.format(
+        background=background,
+        dialogue_json=json.dumps(dialogue, ensure_ascii=False, indent=2),
+    )

@@ -11,14 +11,26 @@ BACKGROUND_FILES = (
     PROJECT_ROOT / "me" / "summary.txt",
 )
 
-# A2, C4: the Actor's prompts live in prompts/ so they can be read and submitted (E1).
+# A2, B1, C4: the prompts live in prompts/ so they can be read and submitted (E1).
 PROMPTS_DIR = PROJECT_ROOT / "prompts"
 ACTOR_SYSTEM_PROMPT_FILE = PROMPTS_DIR / "actor_system.md"
 ACTOR_RETRY_PROMPT_FILE = PROMPTS_DIR / "actor_retry.md"
+# B1d: the Actor's style rules, in one file that both the Actor's and the evaluator's
+# system prompts include, so the evaluator checks exactly the rules the Actor was given.
+ACTOR_STYLE_PROMPT_FILE = PROMPTS_DIR / "actor_style.md"
+EVALUATOR_SYSTEM_PROMPT_FILE = PROMPTS_DIR / "evaluator_system.md"
+EVALUATOR_USER_PROMPT_FILE = PROMPTS_DIR / "evaluator_user.md"
 
 # D2: the Actor is OpenAI's gpt-6-luna. It is a reasoning model that only accepts the
 # default temperature (1), so no temperature is sent.
 ACTOR_MODEL = "gpt-6-luna"
+
+# D2: the evaluator (Critic) is Anthropic's claude-haiku-5-5. The installed anthropic SDK
+# has no temperature setting, so the model default is used here too.
+EVALUATOR_MODEL = "claude-haiku-5-5"
+# The Anthropic API requires an output cap. The JSON verdict is short, so 1024 tokens is
+# plenty; a verdict cut off at the cap is a technical error, not a decision.
+EVALUATOR_MAX_TOKENS = 1024
 
 # C6: one failed call must end in one error state. The SDK would otherwise retry on its
 # own (twice by default) and wait up to 10 minutes for an answer.
