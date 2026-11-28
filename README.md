@@ -2,7 +2,7 @@
 
 Agentic AI Systems: Architecture and Engineering (RUNI), assignment 1.
 
-> **Work in progress.** This README grows with the project. The chat, test and scenario commands, the model names and settings, and the design decisions are added in a later step.
+> **Work in progress.** This README grows with the project. The chat and scenario commands, the model names and settings, and the design decisions are added in a later step.
 
 ## Setup
 
@@ -20,6 +20,24 @@ Agentic AI Systems: Architecture and Engineering (RUNI), assignment 1.
    ```
 
    `OPENAI_API_KEY` is for the Actor and `ANTHROPIC_API_KEY` is for the Critic. `.env` is git-ignored, so the keys never reach the repository.
+
+## Running the tests
+
+From the project root, run:
+
+```bash
+uv run pytest
+```
+
+The tests use fake Actor and Critic objects in place of the real models, so they need no API keys, call no model API and cost nothing; they run in a few seconds. A guard in `tests/conftest.py` makes any test that opens an outbound connection to another machine fail at once (DNS lookups are not intercepted). The suite covers the whole answer loop:
+
+- approval on the first attempt;
+- a rejection followed by a corrected, approved answer, where the Actor receives the rejected answer **and** the Critic's feedback;
+- three rejections ending in `ATTEMPTS_EXHAUSTED`;
+- invalid Critic output (broken JSON, a missing field, a non-boolean decision) and failed model calls ending in `TECHNICAL_ERROR`;
+- the attempt counter restarting for each new question while the conversation history is kept;
+- rejected drafts never entering the conversation history;
+- the JSON run log and the chat interface.
 
 ## Answer attempts
 
