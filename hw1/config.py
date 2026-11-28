@@ -49,3 +49,6 @@ ATTEMPTS_EXHAUSTED_NOTICE = (
 TECHNICAL_ERROR_NOTICE = (
     f"{SYSTEM_NOTICE_PREFIX} אירעה שגיאה טכנית ולא ניתן היה להשלים את הטיפול בשאלה."
 )
+
+# C9: each run has its own directory and a single JSON log.
+RUN_LOG_FILENAME = "log.json"

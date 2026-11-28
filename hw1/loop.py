@@ -81,6 +81,7 @@ class Outcome:
     history: list[Message]
     attempts: list[Attempt]
     error_reason: str | None = None
+    evaluator_name: str | None = None
 
 
 def answer_question(
@@ -101,6 +102,7 @@ def answer_question(
     # Work on copies of the turns, so neither the caller's entries nor the ones given
     # to the Actor and the evaluator can change the history this loop returns.
     history = copy_turns(history)
+    evaluator_name = getattr(evaluator, "name", None)
     attempts: list[Attempt] = []
     rejected: str | None = None
     feedback: str | None = None
@@ -124,6 +126,7 @@ def answer_question(
                     question, history, scenario_id, attempts,
                     EndState.TECHNICAL_ERROR, TECHNICAL_ERROR_NOTICE,
                     error_reason=failure_reason(number, "Actor", error),
+                    evaluator_name=evaluator_name,
                 )
 
         # C0, C2: every new answer is evaluated, and the output is validated as an Evaluation.
@@ -149,6 +152,7 @@ def answer_question(
                 question, history, scenario_id, attempts,
                 EndState.TECHNICAL_ERROR, TECHNICAL_ERROR_NOTICE,
                 error_reason=failure_reason(number, "Evaluator", error),
+                evaluator_name=evaluator_name,
             )
 
         attempts.append(
@@ -163,7 +167,8 @@ def answer_question(
         if evaluation.is_acceptable:
             # C3: show the answer, add it to the history, and finish this question.
             return _finish(
-                question, history, scenario_id, attempts, EndState.APPROVED, candidate
+                question, history, scenario_id, attempts, EndState.APPROVED, candidate,
+                evaluator_name=evaluator_name,
             )
         rejected, feedback = candidate, evaluation.feedback
 
@@ -172,6 +177,7 @@ def answer_question(
     return _finish(
         question, history, scenario_id, attempts,
         EndState.ATTEMPTS_EXHAUSTED, ATTEMPTS_EXHAUSTED_NOTICE,
+        evaluator_name=evaluator_name,
     )
 
 
@@ -193,6 +199,8 @@ def _finish(
     end_state: EndState,
     shown_to_user: str,
     error_reason: str | None = None,
+    *,
+    evaluator_name: str | None,
 ) -> Outcome:
     """Close the question: the user's message and what was shown join the history.
 
@@ -212,4 +220,5 @@ def _finish(
         history=new_history,
         attempts=attempts,
         error_reason=error_reason,
+        evaluator_name=evaluator_name,
     )
