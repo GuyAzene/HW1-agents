@@ -36,3 +36,16 @@ EVALUATOR_MAX_TOKENS = 1024
 # own (twice by default) and wait up to 10 minutes for an answer.
 API_MAX_RETRIES = 0
 API_TIMEOUT_SECONDS = 60
+
+# C0: at most three generation attempts per question, including the first answer.
+MAX_ATTEMPTS = 3
+
+# D6: when a question ends without an approved answer, this notice is shown and stays in
+# the displayed history, marked as a system notice (C5, B6, C6).
+SYSTEM_NOTICE_PREFIX = "[הודעת מערכת]"
+ATTEMPTS_EXHAUSTED_NOTICE = (
+    f"{SYSTEM_NOTICE_PREFIX} לא התקבלה תשובה מאושרת במסגרת מגבלת הניסיונות."
+)
+TECHNICAL_ERROR_NOTICE = (
+    f"{SYSTEM_NOTICE_PREFIX} אירעה שגיאה טכנית ולא ניתן היה להשלים את הטיפול בשאלה."
+)

@@ -20,3 +20,13 @@ Agentic AI Systems: Architecture and Engineering (RUNI), assignment 1.
    ```
 
    `OPENAI_API_KEY` is for the Actor and `ANTHROPIC_API_KEY` is for the Critic. `.env` is git-ignored, so the keys never reach the repository.
+
+## Answer attempts
+
+Each question gets **at most three attempts, including the first answer** (`MAX_ATTEMPTS = 3` in `hw1/config.py`). After a rejection, the Actor gets the rejected answer and the Critic's feedback and writes a corrected version, which the Critic checks again. Handling a question ends in one of three states:
+
+- **`APPROVED`**: the approved answer is shown and added to the conversation history.
+- **`ATTEMPTS_EXHAUSTED`**: the third answer was rejected too. The chat shows the system notice "[הודעת מערכת] לא התקבלה תשובה מאושרת במסגרת מגבלת הניסיונות."
+- **`TECHNICAL_ERROR`**: a model call failed, or the Critic's output was not a valid `Evaluation`. The chat shows "[הודעת מערכת] אירעה שגיאה טכנית ולא ניתן היה להשלים את הטיפול בשאלה." Nothing is retried.
+
+Rejected drafts are never shown in the chat; they are kept only in the attempt records, for the inspection log. The system notices do stay in the conversation history, so the next answer knows the question went unanswered.
