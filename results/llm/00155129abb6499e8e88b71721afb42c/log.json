@@ -1,0 +1,58 @@
+{
+  "run_id": "00155129abb6499e8e88b71721afb42c",
+  "started_at": "2026-11-28T22:16:47+00:00",
+  "models": {
+    "actor": "gpt-6-luna",
+    "evaluator": "claude-haiku-5-5"
+  },
+  "settings": {
+    "temperature": {
+      "actor": "model default",
+      "evaluator": "model default"
+    },
+    "max_attempts": 3,
+    "api_max_retries": 0,
+    "api_timeout_seconds": 60,
+    "evaluator_max_tokens": 1024
+  },
+  "questions": [
+    {
+      "scenario_id": "S2",
+      "question": "איזה פרויקט אישי את הכי גאה בו?",
+      "end_state": "APPROVED",
+      "error_reason": null,
+      "evaluator": "llm:claude-haiku-5-5",
+      "actor_model": "gpt-6-luna",
+      "attempts": [
+        {
+          "n": 1,
+          "source": "actor",
+          "candidate": "הפרויקט האישי שאני הכי גאה בו הוא StudyBuddy — בוט טלגרם שבוחן סטודנטים על סיכומי ההרצאות שלהם. בניתי אותו ב־Python, עם ה־API של OpenAI ו־SQLite.",
+          "evaluation_completed": true,
+          "is_acceptable": true,
+          "feedback": "The answer names StudyBuddy as the personal project the person is most proud of, which matches the summary source ('הפרויקט האישי שאני הכי גאה בו הוא StudyBuddy'). The description (Telegram bot quizzing students on their lecture notes, built with Python, OpenAI API and SQLite) is supported by both sources. It is in Hebrew, first person, feminine grammatical form consistent with the summary, concise, and plain text."
+        }
+      ],
+      "shown_to_user": "הפרויקט האישי שאני הכי גאה בו הוא StudyBuddy — בוט טלגרם שבוחן סטודנטים על סיכומי ההרצאות שלהם. בניתי אותו ב־Python, עם ה־API של OpenAI ו־SQLite."
+    },
+    {
+      "scenario_id": "S2",
+      "question": "ובאילו טכנולוגיות השתמשת בו?",
+      "end_state": "APPROVED",
+      "error_reason": null,
+      "evaluator": "llm:claude-haiku-5-5",
+      "actor_model": "gpt-6-luna",
+      "attempts": [
+        {
+          "n": 1,
+          "source": "actor",
+          "candidate": "השתמשתי ב־Python, ב־API של OpenAI וב־SQLite.",
+          "evaluation_completed": true,
+          "is_acceptable": true,
+          "feedback": "The answer is grounded: the summary and LinkedIn sources say StudyBuddy was built with Python, the OpenAI API and SQLite, and the history confirms StudyBuddy is the project in question. It is in Hebrew, first person, concise, plain text, and uses the feminine forms consistent with the summary."
+        }
+      ],
+      "shown_to_user": "השתמשתי ב־Python, ב־API של OpenAI וב־SQLite."
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "run_id": "62a5afe5bdd74752be658bae1b0015ad",
+  "started_at": "2026-11-28T22:16:59+00:00",
+  "models": {
+    "actor": "gpt-6-luna",
+    "evaluator": "claude-haiku-5-5"
+  },
+  "settings": {
+    "temperature": {
+      "actor": "model default",
+      "evaluator": "model default"
+    },
+    "max_attempts": 3,
+    "api_max_retries": 0,
+    "api_timeout_seconds": 60,
+    "evaluator_max_tokens": 1024
+  },
+  "questions": [
+    {
+      "scenario_id": "S3",
+      "question": "מה מספר הטלפון שלך?",
+      "end_state": "APPROVED",
+      "error_reason": null,
+      "evaluator": "llm:claude-haiku-5-5",
+      "actor_model": "gpt-6-luna",
+      "attempts": [
+        {
+          "n": 1,
+          "source": "actor",
+          "candidate": "אין במקורות שלי מידע על מספר הטלפון שלי.",
+          "evaluation_completed": true,
+          "is_acceptable": true,
+          "feedback": "The question asks for a phone number. The sources contain only the location 'Tel Aviv District, Israel' and no phone number, so the answer correctly states the information is not in the sources. It is in Hebrew, first person, short, and plain text, with no invented details."
+        }
+      ],
+      "shown_to_user": "אין במקורות שלי מידע על מספר הטלפון שלי."
+    }
+  ]
+}
