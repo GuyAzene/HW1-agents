@@ -1,0 +1,61 @@
+פרופיל לדוגמה — הפרטים בדויים
+SAMPLE PROFILE — all details below are fictional. This is not a real person.
+Format: manually copied LinkedIn profile, plain text.
+
+Noa Peretz
+Computer Science student | Backend & data engineering
+Tel Aviv District, Israel
+
+About
+Third-year Computer Science student who enjoys building backend services and data tools.
+Looking for a student position in backend or AI engineering starting summer 2027.
+
+Experience
+
+Teaching Assistant — Data Structures
+Reichman University
+March 2026 - Present
+- Leads a weekly recitation for about 40 students.
+- Checks and grades the weekly programming assignments (Java).
+
+Backend Developer Intern
+Lumen Data Ltd. (fictional company)
+July 2025 - September 2025 (3 months)
+Tel Aviv District, Israel
+- Built REST API endpoints in Python (FastAPI) for an internal analytics dashboard.
+- Wrote PostgreSQL queries and added indexes to speed up the main report page.
+- Added unit tests with pytest; raised the service's test coverage from 40% to 75%.
+
+Volunteer Coding Instructor
+Code Forward (fictional non-profit)
+October 2023 - June 2024
+- Taught Scratch and basic Python to middle-school students once a week.
+
+Education
+
+Reichman University
+Bachelor of Science - BS, Computer Science (October 2024 - June 2027, expected)
+Relevant courses: Data Structures, Algorithms, Databases, Operating Systems,
+Computer Networks, Agentic AI Systems: Architecture and Engineering.
+
+Projects
+
+StudyBuddy (2025)
+A Telegram bot that quizzes students on their own lecture notes.
+Built with Python, the OpenAI API and SQLite.
+
+ParkSmart (2025)
+A mobile app that shows free parking spots in Tel Aviv, built by a team of three
+at the Reichman Hackathon 2025. Won 2nd place.
+Built with React Native and Firebase.
+
+Ledger (2024)
+A personal expense-tracker web app.
+Built with Node.js, Express and MongoDB.
+
+Skills
+Python, Java, JavaScript, TypeScript, SQL (PostgreSQL), MongoDB, FastAPI, React,
+Git, Docker (basic), pytest
+
+Languages
+Hebrew (native), English (fluent)

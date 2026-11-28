@@ -1,0 +1,27 @@
+# ---------------------------------------------------------------
+# Private working material: lives in HW01 but is NEVER submitted.
+# ---------------------------------------------------------------
+DOCS/
+AGENTS.md
+CLAUDE.md
+.claude/
+transcriptions/
+Agentic_AI_Systems_HW_1.pdf
+
+# Secrets: API keys live only in .env.
+.env
+
+# Personal ID numbers: only inside the Moodle zip, never in the public repo.
+submitters.txt
+
+# Build output: the zip we upload to Moodle.
+*.zip
+
+# Python / uv
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# macOS
+.DS_Store
