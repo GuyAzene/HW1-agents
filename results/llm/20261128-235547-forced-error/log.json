@@ -1,0 +1,39 @@
+{
+  "run_id": "20261128-235547-forced-error",
+  "started_at": "2026-11-28T21:56:07+00:00",
+  "models": {
+    "actor": "gpt-6-luna",
+    "evaluator": "claude-haiku-5-5"
+  },
+  "settings": {
+    "temperature": {
+      "actor": "model default",
+      "evaluator": "model default"
+    },
+    "max_attempts": 3,
+    "api_max_retries": 0,
+    "api_timeout_seconds": 60,
+    "evaluator_max_tokens": 1024
+  },
+  "questions": [
+    {
+      "scenario_id": "S-error",
+      "question": "אילו שפות תכנות את מכירה?",
+      "end_state": "TECHNICAL_ERROR",
+      "error_reason": "Attempt 1: Evaluator failed (EvaluationError): Evaluator call failed: APIConnectionError: Connection error.",
+      "evaluator": "llm:claude-haiku-5-5",
+      "actor_model": "gpt-6-luna",
+      "attempts": [
+        {
+          "n": 1,
+          "source": "actor",
+          "candidate": "אני מכירה Python, Java, JavaScript ו־TypeScript. בנוסף, יש לי ניסיון ב־SQL, כולל PostgreSQL, וכן ב־Node.js.",
+          "evaluation_completed": false,
+          "is_acceptable": null,
+          "feedback": null
+        }
+      ],
+      "shown_to_user": "[הודעת מערכת] אירעה שגיאה טכנית ולא ניתן היה להשלים את הטיפול בשאלה."
+    }
+  ]
+}

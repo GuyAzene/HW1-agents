@@ -1,0 +1,25 @@
+{
+  "title": "Scenario 5 — control-flow test (mock). NOT an LLM evaluation result.",
+  "api_calls": {
+    "openai": 3,
+    "anthropic": 0
+  },
+  "scenarios": [
+    {
+      "scenario_id": "S5",
+      "title": "מיצוי הניסיונות (attempts exhausted) — control-flow test (mock)",
+      "expectation": "Three rejected attempts, a stop after the third, and the exhausted notice.",
+      "matched_expectation": "yes",
+      "why": "✔ end state ATTEMPTS_EXHAUSTED; ✔ 3 attempts, all rejected; ✔ the Actor wrote every attempt; ✔ the exhausted notice was shown; ✔ evaluator labelled mock:always-reject",
+      "end_states": [
+        "ATTEMPTS_EXHAUSTED"
+      ],
+      "evaluator": "mock:always-reject",
+      "supporting_source": null,
+      "api_calls": {
+        "openai": 3,
+        "anthropic": 0
+      }
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "title": "Optional: a forced technical error (C9)",
+  "api_calls": {
+    "openai": 1,
+    "anthropic": 1
+  },
+  "scenarios": [
+    {
+      "scenario_id": "S-error",
+      "title": "שגיאה טכנית מאולצת (forced technical error, optional)",
+      "expectation": "The evaluator call times out (1 ms timeout), so the question ends in TECHNICAL_ERROR with 'evaluation not completed' and a reason.",
+      "matched_expectation": "yes",
+      "why": "✔ end state TECHNICAL_ERROR; ✔ no further attempt after the failure; ✔ the attempt is logged as 'evaluation not completed', with no decision; ✔ reason recorded: Attempt 1: Evaluator failed (EvaluationError): Evaluator call failed: APIConnectionError: Connection error.",
+      "end_states": [
+        "TECHNICAL_ERROR"
+      ],
+      "evaluator": "llm:claude-haiku-5-5",
+      "supporting_source": null,
+      "api_calls": {
+        "openai": 1,
+        "anthropic": 1
+      }
+    }
+  ]
+}

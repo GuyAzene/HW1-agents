@@ -2,7 +2,7 @@
 
 Agentic AI Systems: Architecture and Engineering (RUNI), assignment 1.
 
-> **Work in progress.** This README grows with the project. The chat and scenario commands, the model names and settings, and the design decisions are added in a later step.
+> **Work in progress.** This README grows with the project. The chat command, the model names and settings, and the design decisions are added in a later step.
 
 ## Setup
 
@@ -38,6 +38,16 @@ The tests use fake Actor and Critic objects in place of the real models, so they
 - the attempt counter restarting for each new question while the conversation history is kept;
 - rejected drafts never entering the conversation history;
 - the JSON run log and the chat interface.
+
+## Running the scenarios
+
+From the project root, run:
+
+```bash
+uv run scripts/run_scenarios.py
+```
+
+This runs the five scenarios of the assignment once, with the real models, so it needs the keys in `.env` (about 15 API calls). Scenario 5 uses a mock evaluator that rejects every answer, as a control-flow test. Each run writes `log.json`, a readable `scenarios.md` and a machine-readable `result.json` (with the API call counts) to `results/llm/<run>/` and `results/mock/<run>/`; see [`results/README.md`](results/README.md). Add `--forced-error` to also log one real technical error, and use `--only S4` (for example) to rerun a single scenario.
 
 ## Answer attempts
 

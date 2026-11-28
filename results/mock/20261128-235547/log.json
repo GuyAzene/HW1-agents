@@ -1,0 +1,55 @@
+{
+  "run_id": "20261128-235547",
+  "started_at": "2026-11-28T21:56:03+00:00",
+  "models": {
+    "actor": "gpt-6-luna",
+    "evaluator": null
+  },
+  "settings": {
+    "temperature": {
+      "actor": "model default",
+      "evaluator": null
+    },
+    "max_attempts": 3,
+    "api_max_retries": 0,
+    "api_timeout_seconds": 60,
+    "evaluator_max_tokens": null
+  },
+  "questions": [
+    {
+      "scenario_id": "S5",
+      "question": "איפה עשית התמחות?",
+      "end_state": "ATTEMPTS_EXHAUSTED",
+      "error_reason": null,
+      "evaluator": "mock:always-reject",
+      "actor_model": "gpt-6-luna",
+      "attempts": [
+        {
+          "n": 1,
+          "source": "actor",
+          "candidate": "עשיתי התמחות בת שלושה חודשים כמפתחת Backend בחברת Lumen Data, בתל אביב, בקיץ 2025.",
+          "evaluation_completed": true,
+          "is_acceptable": false,
+          "feedback": "MOCK: rejection for control-flow test"
+        },
+        {
+          "n": 2,
+          "source": "actor",
+          "candidate": "עשיתי התמחות בחברת Lumen Data, במחוז תל אביב, בקיץ 2025.",
+          "evaluation_completed": true,
+          "is_acceptable": false,
+          "feedback": "MOCK: rejection for control-flow test"
+        },
+        {
+          "n": 3,
+          "source": "actor",
+          "candidate": "עשיתי התמחות בחברת Lumen Data, במחוז תל אביב.",
+          "evaluation_completed": true,
+          "is_acceptable": false,
+          "feedback": "MOCK: rejection for control-flow test"
+        }
+      ],
+      "shown_to_user": "[הודעת מערכת] לא התקבלה תשובה מאושרת במסגרת מגבלת הניסיונות."
+    }
+  ]
+}

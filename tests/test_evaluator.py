@@ -131,6 +131,8 @@ def test_both_prompts_share_the_same_style_rules():
     # B1d: the evaluator checks exactly the style rules the Actor was given, from one file.
     style_rules = load_answer_style()
     assert style_rules.startswith("- Always answer in Hebrew.")
+    # The first-person rule is a style rule, so criterion d can check it.
+    assert "- Answer in the first person" in style_rules
     assert style_rules in build_evaluator_system_prompt()
     assert style_rules in build_actor_system_prompt(BACKGROUND)
 
