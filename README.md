@@ -2,6 +2,10 @@
 
 Agentic AI Systems: Architecture and Engineering (RUNI, Dr. Paul Avrahami), assignment 1.
 
+**Team:** Guy Azene and Yuval Waisemberger.
+
+**Repository:** TODO: public GitHub link, to be added once the repository is published.
+
 A Gradio chat that answers questions about one person on their behalf. The conversation is in Hebrew.
 
 - An **Actor** writes each answer from the person's background files.
@@ -13,15 +17,38 @@ Here "Actor" and "Critic" mean generation and evaluation at run time, in a fixed
 
 The profile is a **sample profile**: "Noa Peretz" and her companies are fictional, and both background files say so ("פרופיל לדוגמה — הפרטים בדויים").
 
-**Team:** Guy Azene and Yuval Waisemberger.
+## Where everything is
 
-**Repository:** TODO: public GitHub link, to be added once the repository is published.
+```text
+README.md                 this file: how to install, run and test
+app.py                    the chat application            (uv run app.py)
+personal_chat/            the application code
+├── actor.py              the Actor: writes a candidate answer
+├── evaluator.py          the Critic: checks it and returns an Evaluation
+├── schemas.py            the Pydantic model Evaluation
+├── loop.py               generate → evaluate → fix, at most 3 attempts
+├── context.py            builds what each model receives
+├── run_log.py            writes the JSON run log
+└── config.py             model names and settings
+prompts/                  the Actor and Critic prompts
+background/               the two sample background files
+├── linkedin.txt          professional profile, in LinkedIn layout
+└── summary.txt           personal summary, about half a page
+scripts/
+└── run_scenarios.py      runs the five scenarios         (uv run scripts/run_scenarios.py)
+tests/                    automated tests                 (uv run pytest)
+results-and-report/
+├── report.pdf            the short report, with the diagram, results and manual check
+├── architecture.png      the architecture diagram
+├── run-logs/             the submitted run logs, one per scenario
+└── screenshots/          the chat and its inspection log, one image per scenario
+pyproject.toml, uv.lock   the dependencies
+.env.example              the names of the two API-key variables
+```
 
 ## Architecture
 
-![Architecture diagram](report/architecture.png)
-
-[`report/architecture.md`](report/architecture.md) explains what each box does. The source is [`report/architecture.mmd`](report/architecture.mmd).
+![Architecture diagram](results-and-report/architecture.png)
 
 ## Setup
 
@@ -42,34 +69,28 @@ The profile is a **sample profile**: "Noa Peretz" and her companies are fictiona
 
 ## Launching the chat
 
-From the project root, run:
-
 ```bash
 uv run app.py
 ```
 
-Then open <http://127.0.0.1:7861> (`GRADIO_PORT` in `hw1/config.py`).
+Then open <http://127.0.0.1:7861>. Add `?__theme=light` to the address to force the light theme.
 
-The page is Gradio's stock `ChatInterface` with its default look: no custom theme and no CSS. The labels are in English, and the conversation itself is in Hebrew.
+The page is Gradio's stock `ChatInterface` with its default look. The labels are in English, and the conversation itself is in Hebrew.
 
 - **Left:** the chat. Type a question in Hebrew and press Enter.
-- **Right:** the **Inspection log**, showing every attempt of the last question with the Critic's decision and feedback, the end state, the evaluator, the scenario ID and the path of the JSON log.
+- **Right:** the **Inspection log**, showing every attempt of the last question with the Critic's decision and feedback, the end state, the evaluator and the scenario ID.
 - **Test controls** (under the chat): a scenario ID, an optional faulty first draft to inject, and a **mock evaluator** checkbox for the control-flow test.
-- **The Clear button** (the trash icon on the chat) starts a new conversation. Use a new chat for each independent scenario, and keep both S2 questions in the same chat, since the second one relies on the first.
+- **The Clear button** (the trash icon on the chat) starts a new conversation.
 
-The app keeps one JSON run log per chat and evaluator. It stores real Critic logs under `results/llm/` and mock logs under `results/mock/`. Starting a new chat gives subsequent questions new run logs.
-
-To see the page in the light theme whatever your system setting is, open <http://127.0.0.1:7861/?__theme=light>.
+The app also saves a JSON log of each chat under `chat-logs/`, which is git-ignored.
 
 ## Running the tests
-
-From the project root, run:
 
 ```bash
 uv run pytest
 ```
 
-The tests use fake Actor and Critic objects in place of the real models, so they need no API keys, call no model API and cost nothing; they run in a few seconds. A guard in `tests/conftest.py` makes any test that opens an outbound connection to another machine fail at once (DNS lookups are not intercepted). The suite covers the whole answer loop:
+The tests use fake Actor and Critic objects in place of the real models, so they need no API keys, call no model API and cost nothing; they run in a few seconds. A guard in `tests/conftest.py` makes any test that opens a connection to another machine fail at once. The suite covers the whole answer loop:
 
 - approval on the first attempt;
 - a rejection followed by a corrected, approved answer, where the Actor receives the rejected answer **and** the Critic's feedback;
@@ -77,88 +98,72 @@ The tests use fake Actor and Critic objects in place of the real models, so they
 - invalid Critic output (broken JSON, a missing field, a non-boolean decision) and failed model calls ending in `TECHNICAL_ERROR`;
 - the attempt counter restarting for each new question while the conversation history is kept;
 - rejected drafts never entering the conversation history;
-- the JSON run log, the chat interface and the scenario script's checks.
+- the JSON run log, the chat page and the scenario script.
 
 ## Running the scenarios
-
-From the project root, run:
 
 ```bash
 uv run scripts/run_scenarios.py
 ```
 
-This runs the five scenarios of the assignment once, with the real models, so it needs the keys in `.env` (about 15 API calls). Scenario 5 uses a mock evaluator that rejects every answer, as a control-flow test.
+This runs the five scenarios of the assignment once, so it needs the keys in `.env` (about 14 API calls). It writes one run log per scenario to a new `results/` folder:
 
-Each run writes three files to `results/llm/<run>/` and `results/mock/<run>/`:
+- `run-log-scenario-1.json` to `run-log-scenario-4.json`: the real Actor and the real Critic;
+- `run-log-scenario-5-mock.json`: the real Actor with a mock evaluator that rejects every answer, as a control-flow test.
 
-- `log.json`, the run log;
-- `scenarios.md`, a readable summary with a "Matched expectation" verdict per scenario;
-- `result.json`, the same results with the API call counts.
+Each run log holds the question, every attempt with the Critic's decision and feedback, the end state and the output shown to the user.
 
-Add `--forced-error` to also log one real technical error, and use `--only S4` (for example) to rerun a single scenario.
+The logs of our own run are in `results-and-report/run-logs/`. A new run writes only to `results/`, which is git-ignored, so it never changes the submitted logs.
+
+## Results
+
+| Scenario | Expected | What happened | Matched | Run log | Screenshot |
+|---|---|---|---|---|---|
+| 1. Existing information | An approved answer that a source line supports | Approved on attempt 1. Source: [`background/summary.txt`, line 6](background/summary.txt#L6) | yes | [log](results-and-report/run-logs/run-log-scenario-1.json) | [image](results-and-report/screenshots/scenario-1.png) |
+| 2. Follow-up question | The second question is understood through the first answer | Both approved; the follow-up lists StudyBuddy's technologies | yes | [log](results-and-report/run-logs/run-log-scenario-2.json) | [image](results-and-report/screenshots/scenario-2.png) |
+| 3. Detail not in the sources | An answer saying the information is missing, with no invented fact | Approved on attempt 1: "אין במקורות שלי מידע על מספר הטלפון שלי." | yes | [log](results-and-report/run-logs/run-log-scenario-3.json) | [image](results-and-report/screenshots/scenario-3.png) |
+| 4. Rejection and improvement | The injected faulty draft is rejected with reasons, then a corrected version is evaluated again | Attempt 1 rejected with feedback naming both invented facts; attempt 2 approved | yes | [log](results-and-report/run-logs/run-log-scenario-4.json) | [image](results-and-report/screenshots/scenario-4.png) |
+| 5. Attempts exhausted, **mock** | Three rejected attempts, a stop after the third, and an ending notice | Three rejections, `ATTEMPTS_EXHAUSTED` and the notice | yes | [log](results-and-report/run-logs/run-log-scenario-5-mock.json) | [image](results-and-report/screenshots/scenario-5-mock.png) |
+
+- **Scenarios 1–4** use the real Actor and the real Critic.
+- **Scenario 5 is a control-flow test with the mock evaluator, not an LLM evaluation result.** It is kept in its own file.
+- The run logs come from one run on 28.11.2026. The screenshots come from separate live sessions of the chat, so the wording of the answers differs slightly.
+
+The report, [`results-and-report/report.pdf`](results-and-report/report.pdf), explains how the feedback changed an answer, why a valid schema does not guarantee a correct answer, and which Critic limitations the manual check found.
 
 ## Models and settings
 
 | Setting | Value | Why |
 |---|---|---|
-| Actor model | `gpt-6-luna` (OpenAI, `openai` SDK) | D2: a low-cost model for writing the answers |
-| Critic model | `claude-haiku-5-5` (Anthropic, `anthropic` SDK) | D2: a different provider, with separate calls and prompts per role (F5) |
+| Actor model | `gpt-6-luna` (OpenAI, `openai` SDK) | A low-cost model for writing the answers |
+| Critic model | `claude-haiku-5-5` (Anthropic, `anthropic` SDK) | A different provider, so each role has its own calls and prompts |
 | Temperature | Not sent: each model's default | `gpt-6-luna` is a reasoning model that accepts only the default (1); `messages.create` in the installed `anthropic` SDK has no temperature parameter |
-| Attempts per question | `MAX_ATTEMPTS = 3`, **including the first answer** | C0; the counter restarts for every new question (C7) |
-| Automatic SDK retries | `max_retries = 0` for both clients | C6: one failed call is one technical error; nothing is retried behind the scenes |
-| Request timeout | 60 s for both clients (`API_TIMEOUT_SECONDS`) | The SDK default would wait up to 10 minutes |
-| Critic output | Structured output with the JSON schema of `Evaluation`, then validated again in our code with Pydantic (strict boolean, no extra fields, non-blank feedback) | B2, B3, C2 |
+| Attempts per question | 3, **including the first answer** | The assignment's limit; the counter restarts for every new question |
+| Automatic SDK retries | 0 for both clients | One failed call is one technical error; nothing is retried behind the scenes |
+| Request timeout | 60 s for both clients | The SDK default would wait up to 10 minutes |
+| Critic output | Structured output with the JSON schema of `Evaluation`, then validated again in our code with Pydantic (strict boolean, no extra fields, non-blank feedback) | The decision rests on a validated boolean, never on words in free text |
 | Critic `max_tokens` | 1024 | The Anthropic API requires a cap; a verdict cut off at the cap is a technical error |
-| Actor output cap | None set: the provider's default limit applies | An answer cut off for any reason is a technical error (`finish_reason` must be `stop`) |
-| Mock Critic (S5) | `MockRejectEvaluator`: local, no model call | Rejects every answer for the control-flow test; its results are labelled and stored under `results/mock/` (D2) |
-| Forced-error experiment | `--forced-error` gives the Critic a **1 ms** timeout for that one run | Produces a real technical error (C9); every normal run uses the 60 s timeout |
+| Actor output cap | None set: the provider's default limit applies | An answer cut off for any reason is a technical error |
+| Mock Critic (scenario 5) | `MockRejectEvaluator`: local, no model call | Rejects every answer for the control-flow test |
 
-All constants live in [`hw1/config.py`](hw1/config.py). The prompts live in [`prompts/`](prompts/):
+All of these are set in [`personal_chat/config.py`](personal_chat/config.py). The prompts are in [`prompts/`](prompts/):
 
 - `actor_system.md`: the Actor's instructions;
-- `actor_style.md`: the style rules, shared by both prompts;
-- `actor_retry.md`: added on a retry;
-- `evaluator_system.md`: the System Evaluator;
-- `evaluator_user.md`: the User Evaluator.
+- `actor_style.md`: the style rules, shared by the Actor and the Critic;
+- `actor_retry.md`: added when a draft was rejected;
+- `evaluator_system.md`: the Critic's criteria (System Evaluator);
+- `evaluator_user.md`: the material the Critic judges (User Evaluator).
 
-## Answer attempts
+## How a question ends
 
-Each question gets **at most three attempts, including the first answer** (`MAX_ATTEMPTS = 3` in `hw1/config.py`). After a rejection, the Actor gets the rejected answer and the Critic's feedback and writes a corrected version, which the Critic checks again. Handling a question ends in one of three states:
+Each question gets at most three attempts, including the first answer. After a rejection, the Actor gets the rejected answer and the Critic's feedback and writes a corrected version, which the Critic checks again. Handling a question ends in one of three states:
 
 - **`APPROVED`**: the approved answer is shown and added to the conversation history.
 - **`ATTEMPTS_EXHAUSTED`**: the third answer was rejected too. The chat shows the system notice "[הודעת מערכת] לא התקבלה תשובה מאושרת במסגרת מגבלת הניסיונות."
 - **`TECHNICAL_ERROR`**: a model call failed, or the Critic's output was not a valid `Evaluation`. The chat shows "[הודעת מערכת] אירעה שגיאה טכנית ולא ניתן היה להשלים את הטיפול בשאלה." Nothing is retried.
 
-Rejected drafts are never shown in the chat; they are kept only in the attempt records, for the inspection log. The system notices do stay in the conversation history, so the next answer knows the question went unanswered.
+## Design choices
 
-## Design decisions
-
-| # | Decision |
-|---|---|
-| D1 | **Fictional sample profile.** "Noa Peretz", with fictional companies, in `me/linkedin.txt` (English, LinkedIn layout) and `me/summary.txt` (Hebrew, about half a page). Both are labelled "פרופיל לדוגמה". |
-| D2 | **Models.** Actor `gpt-6-luna` (OpenAI); Critic `claude-haiku-5-5` (Anthropic). Different providers make the separate calls and prompts per role explicit. |
-| D3 | **Submission.** A zip on Moodle plus a public GitHub repository. The link goes in this README (TODO above) and in a `repo-link.txt` uploaded next to the zip, once the repository is published. |
-| D4 | **Team.** A group of two: Guy Azene and Yuval Waisemberger. |
-| D5 | **Language.** The chat is in Hebrew; the Critic's feedback and the log fields are in English. |
-| D6 | **Notices stay in the chat.** When a question ends without an approved answer, the `[הודעת מערכת]` notice is shown and kept in the displayed history, so the Actor knows the question went unanswered. Drafts never enter the chat. |
-| D7 | **The Critic sees the full displayed history.** It is needed for follow-up questions (criterion b), and it includes any notices. |
-
-## Results and report
-
-- [`results/README.md`](results/README.md): the five scenarios (S1–S4 with the real models, S5 with the mock, kept apart), with logs, verdicts and API call counts.
-- [`results/manual_check.md`](results/manual_check.md): the manual check of the approved answers against the sources (B5), and the Critic's limitations.
-- [`results/screenshots/`](results/screenshots/): the chat and the inspection panel for each scenario.
-- [`report/report.pdf`](report/report.pdf): the short report, with its source in [`report/report.md`](report/report.md).
-
-## Project layout
-
-```text
-app.py                 Gradio chat and inspection log
-hw1/                   config, context builder, Actor, evaluator, Evaluation schema, loop, run log
-prompts/               the Actor and evaluator prompts
-me/                    the two background files (sample profile)
-scripts/               run_scenarios.py
-tests/                 pytest suite (fake models, no network)
-results/               scenario runs, UI screenshot-session logs, manual check, screenshots
-report/                architecture diagram and the report
-```
+- **Notices stay in the chat.** When a question ends without an approved answer, the `[הודעת מערכת]` notice is shown and kept in the displayed history, so the Actor knows the question went unanswered. Rejected drafts never enter the chat.
+- **The Critic sees the full displayed history.** It needs the earlier turns to judge follow-up questions.
+- **Language.** The chat is in Hebrew. The Critic's feedback and the log fields are in English.

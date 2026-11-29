@@ -9,11 +9,11 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import Protocol
 
-from hw1.actor import ActorError
-from hw1.config import ATTEMPTS_EXHAUSTED_NOTICE, MAX_ATTEMPTS, TECHNICAL_ERROR_NOTICE
-from hw1.context import Message
-from hw1.evaluator import EvaluationError
-from hw1.schemas import Evaluation
+from personal_chat.actor import ActorError
+from personal_chat.config import ATTEMPTS_EXHAUSTED_NOTICE, MAX_ATTEMPTS, TECHNICAL_ERROR_NOTICE
+from personal_chat.context import Message
+from personal_chat.evaluator import EvaluationError
+from personal_chat.schemas import Evaluation
 
 # Where a candidate answer came from, as the log records it (C8).
 FROM_ACTOR = "actor"

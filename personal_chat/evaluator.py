@@ -11,15 +11,15 @@ from anthropic import Anthropic
 from dotenv import load_dotenv
 from pydantic import ValidationError
 
-from hw1.config import (
+from personal_chat.config import (
     API_MAX_RETRIES,
     API_TIMEOUT_SECONDS,
     ENV_FILE,
     EVALUATOR_MAX_TOKENS,
     EVALUATOR_MODEL,
 )
-from hw1.context import Message, build_evaluator_system_prompt, build_evaluator_user_message
-from hw1.schemas import Evaluation
+from personal_chat.context import Message, build_evaluator_system_prompt, build_evaluator_user_message
+from personal_chat.schemas import Evaluation
 
 
 class EvaluationError(Exception):

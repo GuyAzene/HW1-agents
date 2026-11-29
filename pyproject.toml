@@ -19,5 +19,5 @@ dev = [
 [tool.pytest.ini_options]
 # Keep ignored audit checkouts under DOCS/ out of the test suite.
 testpaths = ["tests"]
-# Lets the tests import the hw1/ package from the project root.
+# Lets the tests import the personal_chat/ package from the project root.
 pythonpath = ["."]

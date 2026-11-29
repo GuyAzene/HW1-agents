@@ -25,3 +25,7 @@ __pycache__/
 
 # macOS
 .DS_Store
+
+# Output of new runs. The submitted run logs are in results-and-report/run-logs/.
+/results/
+/chat-logs/

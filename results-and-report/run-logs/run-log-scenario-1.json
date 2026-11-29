@@ -1,0 +1,39 @@
+{
+  "run_id": "20261128-235547",
+  "started_at": "2026-11-28T21:55:47+00:00",
+  "models": {
+    "actor": "gpt-6-luna",
+    "evaluator": "claude-haiku-5-5"
+  },
+  "settings": {
+    "temperature": {
+      "actor": "model default",
+      "evaluator": "model default"
+    },
+    "max_attempts": 3,
+    "api_max_retries": 0,
+    "api_timeout_seconds": 60,
+    "evaluator_max_tokens": 1024
+  },
+  "questions": [
+    {
+      "scenario_id": "S1",
+      "question": "מה את לומדת, ובאיזו אוניברסיטה?",
+      "end_state": "APPROVED",
+      "error_reason": null,
+      "evaluator": "llm:claude-haiku-5-5",
+      "actor_model": "gpt-6-luna",
+      "attempts": [
+        {
+          "n": 1,
+          "source": "actor",
+          "candidate": "אני לומדת מדעי המחשב באוניברסיטת רייכמן. אני בשנה השלישית וצפויה לסיים את התואר ביוני 2027.",
+          "evaluation_completed": true,
+          "is_acceptable": true,
+          "feedback": "The answer is grounded: the sources state Computer Science at Reichman University, third year, expected completion June 2027. It answers both parts of the question in Hebrew, in the first person and with the feminine grammatical gender used in the summary. It is concise and plain text."
+        }
+      ],
+      "shown_to_user": "אני לומדת מדעי המחשב באוניברסיטת רייכמן. אני בשנה השלישית וצפויה לסיים את התואר ביוני 2027."
+    }
+  ]
+}

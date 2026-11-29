@@ -4,8 +4,8 @@ import openai
 from dotenv import load_dotenv
 from openai import OpenAI
 
-from hw1.config import ACTOR_MODEL, API_MAX_RETRIES, API_TIMEOUT_SECONDS, ENV_FILE
-from hw1.context import Message, build_actor_messages
+from personal_chat.config import ACTOR_MODEL, API_MAX_RETRIES, API_TIMEOUT_SECONDS, ENV_FILE
+from personal_chat.context import Message, build_actor_messages
 
 
 class ActorError(Exception):

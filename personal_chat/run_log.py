@@ -10,14 +10,14 @@ from tempfile import NamedTemporaryFile
 from threading import Lock
 from uuid import uuid4
 
-from hw1.config import (
+from personal_chat.config import (
     API_MAX_RETRIES,
     API_TIMEOUT_SECONDS,
     EVALUATOR_MAX_TOKENS,
     MAX_ATTEMPTS,
     RUN_LOG_FILENAME,
 )
-from hw1.loop import Attempt, Outcome
+from personal_chat.loop import Attempt, Outcome
 
 
 class RunLog:
@@ -72,6 +72,39 @@ class RunLog:
         )
 
 
+def run_folder_name(label: str, evaluator: str, started: datetime | None = None) -> str:
+    """Name a run's folder so a reader can tell what it holds.
+
+    For example S4_real-models_2026-11-29_12-40-11: what was run, with which kind of
+    evaluator, and when. D2: a mock run always says so in its folder name.
+    """
+    kind = "mock-control-flow-test" if evaluator.startswith("mock:") else "real-models"
+    safe_label = re.sub(r"[^A-Za-z0-9_-]+", "-", label).strip("-_") or "chat"
+    stamp = (started or datetime.now()).strftime("%Y-%m-%d_%H-%M-%S")
+    return f"{safe_label}_{kind}_{stamp}"
+
+
+def start_named_run(
+    results_dir: Path,
+    label: str,
+    *,
+    actor_model: str | None,
+    evaluator: str,
+    started: datetime | None = None,
+) -> RunLog:
+    """Start a run in a new, readably named folder. An existing run is never reused."""
+    name = run_folder_name(label, evaluator, started)
+    # Two runs with the same label in the same second: the later one gets -2, -3, ...
+    for suffix in ["", *(f"-{number}" for number in range(2, 100))]:
+        try:
+            return RunLog.start(
+                results_dir, name + suffix, actor_model=actor_model, evaluator=evaluator
+            )
+        except FileExistsError:
+            continue
+    raise FileExistsError(f"No free run folder for {name}.")
+
+
 def write_run_log(
     run_directory: Path,
     outcomes: Sequence[Outcome],
@@ -79,11 +112,13 @@ def write_run_log(
     actor_model: str | None,
     evaluator: str,
     started_at: str | None = None,
+    filename: str = RUN_LOG_FILENAME,
 ) -> Path:
     """Write the complete sequence of outcomes and return the path to the JSON file.
 
     Pass the evaluator's name (llm:<model> or mock:<name>) to label each question.
-    A fake Actor can be recorded with actor_model=None.
+    A fake Actor can be recorded with actor_model=None. The scenario script passes its
+    own filename, to keep one readable log per scenario in a single folder.
     """
     kind, _, name = evaluator.partition(":")
     if kind not in {"llm", "mock"} or not name:
@@ -94,7 +129,8 @@ def write_run_log(
 
     evaluator_model = name if kind == "llm" else None
     document = {
-        "run_id": run_directory.name,
+        # A run in its own folder is named by the folder; a named file by its name.
+        "run_id": run_directory.name if filename == RUN_LOG_FILENAME else Path(filename).stem,
         "started_at": started_at or datetime.now(UTC).isoformat(timespec="seconds"),
         "models": {"actor": actor_model, "evaluator": evaluator_model},
         "settings": {
@@ -125,11 +161,13 @@ def write_run_log(
     text = json.dumps(_without_api_keys(document, keys), ensure_ascii=False, indent=2) + "\n"
 
     run_directory.mkdir(parents=True, exist_ok=True)
-    destination = run_directory / RUN_LOG_FILENAME
+    destination = run_directory / filename
     temporary_path = None
     try:
         # A reader should see either the previous log or the complete new one.
-        with NamedTemporaryFile(mode="w", encoding="utf-8", dir=run_directory, delete=False) as file:
+        with NamedTemporaryFile(
+            mode="w", encoding="utf-8", dir=run_directory, delete=False
+        ) as file:
             temporary_path = Path(file.name)
             file.write(text)
         temporary_path.replace(destination)

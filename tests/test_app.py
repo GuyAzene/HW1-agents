@@ -8,10 +8,10 @@ from unittest.mock import Mock
 import pytest
 
 from app import EMPTY_INSPECTION, ChatHandler, create_app, plain_turns, require_question
-from hw1.actor import Actor
-from hw1.config import ATTEMPTS_EXHAUSTED_NOTICE, EVALUATOR_MODEL, TECHNICAL_ERROR_NOTICE
-from hw1.evaluator import EvaluationError, Evaluator, MockRejectEvaluator
-from hw1.schemas import Evaluation
+from personal_chat.actor import Actor
+from personal_chat.config import ATTEMPTS_EXHAUSTED_NOTICE, EVALUATOR_MODEL, TECHNICAL_ERROR_NOTICE
+from personal_chat.evaluator import EvaluationError, Evaluator, MockRejectEvaluator
+from personal_chat.schemas import Evaluation
 
 APPROVED = Evaluation(is_acceptable=True, feedback="The sources support the answer.")
 
@@ -73,7 +73,7 @@ def test_only_the_delivered_answer_enters_the_chat(tmp_path: Path) -> None:
     assert evaluator.evaluate.call_args.args[3] == plain("באיזה מקום זכיתם?", answer)
     # The inspection log shows the latest question only; the file keeps both.
     assert "Attempt 1: approved" in inspection and "Change first place" not in inspection
-    path, = (tmp_path / "llm").glob("*/log.json")
+    path, = tmp_path.glob("S4_real-models_*/run-log.json")
     records = json.loads(path.read_text(encoding="utf-8"))["questions"]
     assert [record["question"] for record in records] == ["באיזה מקום זכיתם?", "ומה בניתם שם?"]
 
@@ -111,8 +111,9 @@ def test_switching_modes_keeps_llm_and_mock_runs_separate(tmp_path: Path) -> Non
     assert "<code>ATTEMPTS_EXHAUSTED</code>" in inspection
     assert "Attempt 3: rejected" in inspection
     evaluator.evaluate.assert_called_once()
-    llm, = (tmp_path / "llm").glob("*/log.json")
-    mock, = (tmp_path / "mock").glob("*/log.json")
+    # The folder names say what each run holds: the first scenario ID and the evaluator kind.
+    llm, = tmp_path.glob("S1_real-models_*/run-log.json")
+    mock, = tmp_path.glob("S5_mock-control-flow-test_*/run-log.json")
     llm_record, = json.loads(llm.read_text(encoding="utf-8"))["questions"]
     mock_record, = json.loads(mock.read_text(encoding="utf-8"))["questions"]
     assert llm_record["evaluator"] == evaluator.name and llm_record["scenario_id"] == "S1"
@@ -124,14 +125,15 @@ def test_a_new_chat_starts_new_logs_and_keeps_the_old_ones(tmp_path: Path) -> No
     handler, actor, _ = fake_handler(tmp_path)
     actor.generate.return_value = "תשובה."
     _, _, runs = handler.submit("שאלה ראשונה", [], {})
-    old_logs = {path: path.read_bytes() for path in tmp_path.glob("*/*/log.json")}
+    old_logs = {path: path.read_bytes() for path in tmp_path.glob("*/run-log.json")}
     assert len(old_logs) == 1
 
     # An empty history means the chat was cleared (or another browser session started).
     handler.submit("שאלה חדשה", [], runs)
 
     assert actor.generate.call_args.args[1] == []
-    assert len(list((tmp_path / "llm").glob("*/log.json"))) == 2
+    # No scenario ID was given, so the folders are named "chat"; the second one gets -2.
+    assert len(list(tmp_path.glob("chat_real-models_*/run-log.json"))) == 2
     assert all(path.read_bytes() == content for path, content in old_logs.items())
 
 
@@ -194,7 +196,7 @@ def test_inspection_identifies_the_scenario_evaluator_and_relative_log(
 
     _, inspection, _ = handler.submit("באיזו טכנולוגיה השתמשת?", [], {}, "S2 <follow-up>")
 
-    path, = (tmp_path / "results" / "llm").glob("*/log.json")
+    path, = (tmp_path / "results").glob("S2-follow-up_real-models_*/run-log.json")
     assert "<code>APPROVED</code>" in inspection
     assert "Scenario ID:" in inspection and "S2 &lt;follow-up&gt;" in inspection
     assert evaluator.name in inspection

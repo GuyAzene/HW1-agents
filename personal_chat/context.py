@@ -9,7 +9,7 @@ Lecture 2 slide 20 splits the evaluator's into a System Evaluator and a User Eva
 
 import json
 
-from hw1.config import (
+from personal_chat.config import (
     ACTOR_RETRY_PROMPT_FILE,
     ACTOR_STYLE_PROMPT_FILE,
     ACTOR_SYSTEM_PROMPT_FILE,

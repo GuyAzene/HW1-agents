@@ -8,8 +8,8 @@ from unittest.mock import Mock, patch
 
 import pytest
 
-from hw1.actor import Actor, ActorError
-from hw1.config import (
+from personal_chat.actor import Actor, ActorError
+from personal_chat.config import (
     ACTOR_MODEL,
     API_MAX_RETRIES,
     API_TIMEOUT_SECONDS,
@@ -17,10 +17,10 @@ from hw1.config import (
     EVALUATOR_MODEL,
     MAX_ATTEMPTS,
 )
-from hw1.context import load_background
-from hw1.evaluator import Evaluator, MockRejectEvaluator, parse_evaluation
-from hw1.loop import Outcome, answer_question
-from hw1.run_log import RunLog, write_run_log
+from personal_chat.context import load_background
+from personal_chat.evaluator import Evaluator, MockRejectEvaluator, parse_evaluation
+from personal_chat.loop import Outcome, answer_question
+from personal_chat.run_log import RunLog, run_folder_name, start_named_run, write_run_log
 
 
 def example_outcomes(evaluator_name: str = "mock:scripted") -> list[Outcome]:
@@ -49,7 +49,7 @@ def test_log_records_all_three_end_states_and_the_order_of_attempts(tmp_path: Pa
     directory = tmp_path / "results" / "mock" / "audit"
     path = write_run_log(directory, outcomes, actor_model=None, evaluator="mock:scripted")
 
-    assert path == directory / "log.json"
+    assert path == directory / "run-log.json"
     text = path.read_text(encoding="utf-8")
     assert "באיזה מקום זכיתם?" in text
     document = json.loads(text)
@@ -133,7 +133,7 @@ def test_failed_write_keeps_the_previous_complete_run(tmp_path: Path) -> None:
 def test_new_run_reserves_a_directory_and_keeps_its_header(tmp_path: Path) -> None:
     evaluator = f"llm:{EVALUATOR_MODEL}"
     run = RunLog.start(tmp_path, "fixture", actor_model=ACTOR_MODEL, evaluator=evaluator)
-    assert run.path == tmp_path / "fixture" / "log.json"
+    assert run.path == tmp_path / "fixture" / "run-log.json"
     header = json.loads(run.path.read_text(encoding="utf-8"))
     assert header["run_id"] == "fixture"
     assert datetime.fromisoformat(header["started_at"]).utcoffset() is not None
@@ -233,3 +233,31 @@ def test_actor_failure_has_a_null_candidate(tmp_path: Path) -> None:
         "n": 1, "source": "actor", "candidate": None, "evaluation_completed": False,
         "is_acceptable": None, "feedback": None,
     }
+
+
+def test_run_folders_are_named_by_content_evaluator_kind_and_time(tmp_path: Path) -> None:
+    started = datetime(2026, 11, 29, 12, 40, 11)
+    llm = f"llm:{EVALUATOR_MODEL}"
+    assert run_folder_name("S1-S4", llm, started) == "S1-S4_real-models_2026-11-29_12-40-11"
+    # D2: a mock run says so in its folder name.
+    assert (
+        run_folder_name("S5", "mock:always-reject", started)
+        == "S5_mock-control-flow-test_2026-11-29_12-40-11"
+    )
+    # A label typed by the user is made safe for a folder name; a blank one becomes "chat".
+    assert run_folder_name("../S2 <x>", llm, started).startswith("S2-x_real-models_")
+    assert run_folder_name("  ", llm, started).startswith("chat_real-models_")
+
+
+def test_a_second_run_in_the_same_second_gets_its_own_folder(tmp_path: Path) -> None:
+    started = datetime(2026, 11, 29, 12, 40, 11)
+    llm = f"llm:{EVALUATOR_MODEL}"
+    first = start_named_run(tmp_path, "S1", actor_model=ACTOR_MODEL, evaluator=llm, started=started)
+    first.add(example_outcomes(llm)[0])
+    original = first.path.read_bytes()
+
+    second = start_named_run(tmp_path, "S1", actor_model=ACTOR_MODEL, evaluator=llm, started=started)
+
+    assert first.path.parent.name == "S1_real-models_2026-11-29_12-40-11"
+    assert second.path.parent.name == "S1_real-models_2026-11-29_12-40-11-2"
+    assert first.path.read_bytes() == original

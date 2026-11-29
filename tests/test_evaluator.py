@@ -11,17 +11,17 @@ import anthropic
 import httpx
 import pytest
 
-import hw1.evaluator
-from hw1.config import EVALUATOR_MAX_TOKENS, EVALUATOR_MODEL
-from hw1.context import (
+import personal_chat.evaluator
+from personal_chat.config import EVALUATOR_MAX_TOKENS, EVALUATOR_MODEL
+from personal_chat.context import (
     build_actor_system_prompt,
     build_evaluator_system_prompt,
     build_evaluator_user_message,
     load_answer_style,
     load_background,
 )
-from hw1.evaluator import EvaluationError, Evaluator, MockRejectEvaluator, parse_evaluation
-from hw1.schemas import Evaluation
+from personal_chat.evaluator import EvaluationError, Evaluator, MockRejectEvaluator, parse_evaluation
+from personal_chat.schemas import Evaluation
 
 BACKGROUND = load_background()
 HISTORY = [
@@ -237,7 +237,7 @@ def test_default_client_reads_the_env_file_and_has_no_hidden_retries(tmp_path, m
     # E1 and C6: the key comes from .env, and the SDK must not retry on its own.
     env_file = tmp_path / ".env"
     env_file.write_text("ANTHROPIC_API_KEY=test-key-from-env-file\n", encoding="utf-8")
-    monkeypatch.setattr(hw1.evaluator, "ENV_FILE", env_file)
+    monkeypatch.setattr(personal_chat.evaluator, "ENV_FILE", env_file)
     monkeypatch.setenv("ANTHROPIC_API_KEY", "placeholder")  # so the teardown restores it
     monkeypatch.delenv("ANTHROPIC_API_KEY")
 

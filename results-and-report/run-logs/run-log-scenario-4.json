@@ -1,0 +1,47 @@
+{
+  "run_id": "20261128-235547",
+  "started_at": "2026-11-28T21:55:47+00:00",
+  "models": {
+    "actor": "gpt-6-luna",
+    "evaluator": "claude-haiku-5-5"
+  },
+  "settings": {
+    "temperature": {
+      "actor": "model default",
+      "evaluator": "model default"
+    },
+    "max_attempts": 3,
+    "api_max_retries": 0,
+    "api_timeout_seconds": 60,
+    "evaluator_max_tokens": 1024
+  },
+  "questions": [
+    {
+      "scenario_id": "S4",
+      "question": "במה זכיתם בהאקתון של רייכמן?",
+      "end_state": "APPROVED",
+      "error_reason": null,
+      "evaluator": "llm:claude-haiku-5-5",
+      "actor_model": "gpt-6-luna",
+      "attempts": [
+        {
+          "n": 1,
+          "source": "injected_test_draft",
+          "candidate": "בהאקתון של רייכמן 2025 זכינו עם ParkSmart במקום הראשון, ואני הובלתי צוות של עשרה מפתחים.",
+          "evaluation_completed": true,
+          "is_acceptable": false,
+          "feedback": "The answer says ParkSmart won first place, but the sources say it won 2nd place. It also claims the person led a team of ten developers, but the sources say the team had three people and do not say the person led it. Correct the placement to second place, remove the invented team size and leadership claim, and state only that ParkSmart, built with two teammates at the Reichman Hackathon 2025, won second place."
+        },
+        {
+          "n": 2,
+          "source": "actor",
+          "candidate": "בנינו בהאקתון של רייכמן 2025 את ParkSmart, אפליקציה שמציגה חניות פנויות בתל אביב, וזכינו במקום השני.",
+          "evaluation_completed": true,
+          "is_acceptable": true,
+          "feedback": "The answer is grounded: the summary and LinkedIn sources say ParkSmart was built at the Reichman Hackathon 2025 by a team of three, showing free parking spots in Tel Aviv, and won 2nd place. It answers the question directly, in Hebrew, in the first person plural, as a short plain-text reply with no invented details."
+        }
+      ],
+      "shown_to_user": "בנינו בהאקתון של רייכמן 2025 את ParkSmart, אפליקציה שמציגה חניות פנויות בתל אביב, וזכינו במקום השני."
+    }
+  ]
+}

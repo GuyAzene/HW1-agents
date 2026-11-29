@@ -7,8 +7,8 @@ ENV_FILE = PROJECT_ROOT / ".env"
 
 # A1: the two background sources, a LinkedIn export and a half-page personal summary.
 BACKGROUND_FILES = (
-    PROJECT_ROOT / "me" / "linkedin.txt",
-    PROJECT_ROOT / "me" / "summary.txt",
+    PROJECT_ROOT / "background" / "linkedin.txt",
+    PROJECT_ROOT / "background" / "summary.txt",
 )
 
 # A2, B1, C4: the prompts live in prompts/ so they can be read and submitted (E1).
@@ -50,8 +50,11 @@ TECHNICAL_ERROR_NOTICE = (
     f"{SYSTEM_NOTICE_PREFIX} אירעה שגיאה טכנית ולא ניתן היה להשלים את הטיפול בשאלה."
 )
 
-# C9: each run has its own directory and a single JSON log.
-RUN_LOG_FILENAME = "log.json"
+# C9: each run has its own folder and a single JSON log.
+RUN_LOG_FILENAME = "run-log.json"
 
-RESULTS_DIR = PROJECT_ROOT / "results"
+# Output of new runs, both git-ignored. The logs we submitted are a separate copy in
+# results-and-report/run-logs/, so running the code never changes them.
+RESULTS_DIR = PROJECT_ROOT / "results"  # scripts/run_scenarios.py: one log per scenario
+CHAT_LOGS_DIR = PROJECT_ROOT / "chat-logs"  # app.py: one folder per chat
 GRADIO_PORT = 7861

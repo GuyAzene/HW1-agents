@@ -9,12 +9,12 @@ from types import SimpleNamespace
 
 import pytest
 
-from hw1.actor import ActorError
-from hw1.config import ATTEMPTS_EXHAUSTED_NOTICE, MAX_ATTEMPTS, TECHNICAL_ERROR_NOTICE
-from hw1.evaluator import MockRejectEvaluator, parse_evaluation
-from hw1.loop import FROM_ACTOR, FROM_INJECTED_TEST_DRAFT, EndState, answer_question
+from personal_chat.actor import ActorError
+from personal_chat.config import ATTEMPTS_EXHAUSTED_NOTICE, MAX_ATTEMPTS, TECHNICAL_ERROR_NOTICE
+from personal_chat.evaluator import MockRejectEvaluator, parse_evaluation
+from personal_chat.loop import FROM_ACTOR, FROM_INJECTED_TEST_DRAFT, EndState, answer_question
 
-BACKGROUND = "<source file=\"me/linkedin.txt\">fake background</source>"
+BACKGROUND = "<source file=\"background/linkedin.txt\">fake background</source>"
 QUESTION = "במה זכית בהאקתון?"
 HISTORY = [
     {"role": "user", "content": "איזה פרויקט עשית בהאקתון?"},

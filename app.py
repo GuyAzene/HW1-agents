@@ -12,18 +12,18 @@ import gradio as gr
 from anthropic import AnthropicError
 from openai import OpenAIError
 
-from hw1.actor import Actor
-from hw1.config import GRADIO_PORT, PROJECT_ROOT, RESULTS_DIR
-from hw1.context import Message, load_background
-from hw1.evaluator import Evaluator, MockRejectEvaluator
-from hw1.loop import (
+from personal_chat.actor import Actor
+from personal_chat.config import CHAT_LOGS_DIR, GRADIO_PORT, PROJECT_ROOT
+from personal_chat.context import Message, load_background
+from personal_chat.evaluator import Evaluator, MockRejectEvaluator
+from personal_chat.loop import (
     FROM_INJECTED_TEST_DRAFT,
     AnswerEvaluator,
     AnswerGenerator,
     Outcome,
     answer_question,
 )
-from hw1.run_log import RunLog, redact_api_keys
+from personal_chat.run_log import RunLog, redact_api_keys, start_named_run
 
 EMPTY_INSPECTION = "<p>Waiting for a question.</p>"
 
@@ -39,7 +39,7 @@ class ChatHandler:
         *,
         actor: AnswerGenerator | None = None,
         evaluator: AnswerEvaluator | None = None,
-        results_dir: Path = RESULTS_DIR,
+        results_dir: Path = CHAT_LOGS_DIR,
     ) -> None:
         self._actor = actor
         self._evaluator = evaluator
@@ -81,13 +81,15 @@ class ChatHandler:
         )
 
         # C8, D2: one JSON log per chat and evaluator. An empty history is a new chat,
-        # so it starts new log files and the earlier ones are left as they are.
+        # so it starts new log files and the earlier ones are left as they are. The
+        # folder is named after the chat's first scenario ID and the kind of evaluator.
         if not history:
             runs = {}
         run = runs.get(evaluator.name)
         if run is None:
-            run = RunLog.start(
-                self._results_dir / ("mock" if use_mock else "llm"),
+            run = start_named_run(
+                self._results_dir,
+                outcome.scenario_id or "chat",
                 actor_model=getattr(self._actor, "model", None),
                 evaluator=evaluator.name,
             )

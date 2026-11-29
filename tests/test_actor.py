@@ -10,10 +10,10 @@ import httpx
 import openai
 import pytest
 
-import hw1.actor
-from hw1.actor import Actor, ActorError
-from hw1.config import ACTOR_MODEL
-from hw1.context import build_actor_messages, load_background
+import personal_chat.actor
+from personal_chat.actor import Actor, ActorError
+from personal_chat.config import ACTOR_MODEL
+from personal_chat.context import build_actor_messages, load_background
 
 BACKGROUND = load_background()
 HISTORY = [
@@ -51,8 +51,8 @@ def fake_actor(
 
 
 def test_background_holds_both_source_files():
-    assert '<source file="me/linkedin.txt">' in BACKGROUND
-    assert '<source file="me/summary.txt">' in BACKGROUND
+    assert '<source file="background/linkedin.txt">' in BACKGROUND
+    assert '<source file="background/summary.txt">' in BACKGROUND
     assert "Lumen Data" in BACKGROUND
 
 
@@ -146,7 +146,7 @@ def test_default_client_reads_the_key_from_the_env_file(tmp_path, monkeypatch):
     # E1: after `cp .env.example .env` and filling in the key, Actor() must work as is.
     env_file = tmp_path / ".env"
     env_file.write_text("OPENAI_API_KEY=test-key-from-env-file\n", encoding="utf-8")
-    monkeypatch.setattr(hw1.actor, "ENV_FILE", env_file)
+    monkeypatch.setattr(personal_chat.actor, "ENV_FILE", env_file)
     monkeypatch.setenv("OPENAI_API_KEY", "placeholder")  # so the teardown restores it
     monkeypatch.delenv("OPENAI_API_KEY")
 
@@ -157,7 +157,7 @@ def test_default_client_reads_the_key_from_the_env_file(tmp_path, monkeypatch):
 
 def test_default_client_has_no_hidden_retries(tmp_path, monkeypatch):
     # C6: one failed call is one error, so the SDK must not retry on its own.
-    monkeypatch.setattr(hw1.actor, "ENV_FILE", tmp_path / "no.env")  # keep the real .env out
+    monkeypatch.setattr(personal_chat.actor, "ENV_FILE", tmp_path / "no.env")  # keep the real .env out
     monkeypatch.setenv("OPENAI_API_KEY", "test-key-not-real")
     actor = Actor()
     assert actor.client.max_retries == 0

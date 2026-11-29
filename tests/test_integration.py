@@ -10,10 +10,10 @@ from types import SimpleNamespace
 
 import pytest
 
-from hw1.actor import Actor
-from hw1.context import load_background
-from hw1.evaluator import Evaluator
-from hw1.loop import EndState, answer_question
+from personal_chat.actor import Actor
+from personal_chat.context import load_background
+from personal_chat.evaluator import Evaluator
+from personal_chat.loop import EndState, answer_question
 
 BACKGROUND = load_background()
 HISTORY = [
