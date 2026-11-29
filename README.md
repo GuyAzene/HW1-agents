@@ -166,4 +166,4 @@ Each question gets at most three attempts, including the first answer. After a r
 
 - **Notices stay in the chat.** When a question ends without an approved answer, the `[הודעת מערכת]` notice is shown and kept in the displayed history, so the Actor knows the question went unanswered. Rejected drafts never enter the chat.
 - **The Critic sees the full displayed history.** It needs the earlier turns to judge follow-up questions.
-- **Language.** The chat is in Hebrew. The Critic's feedback and the log fields are in English.
+- **Language.** The chat and the report are in Hebrew. The Critic's feedback and the log fields are in English.
