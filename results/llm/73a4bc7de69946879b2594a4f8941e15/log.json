@@ -1,0 +1,47 @@
+{
+  "run_id": "73a4bc7de69946879b2594a4f8941e15",
+  "started_at": "2026-11-29T08:22:57+00:00",
+  "models": {
+    "actor": "gpt-6-luna",
+    "evaluator": "claude-haiku-5-5"
+  },
+  "settings": {
+    "temperature": {
+      "actor": "model default",
+      "evaluator": "model default"
+    },
+    "max_attempts": 3,
+    "api_max_retries": 0,
+    "api_timeout_seconds": 60,
+    "evaluator_max_tokens": 1024
+  },
+  "questions": [
+    {
+      "scenario_id": "S4",
+      "question": "במה זכיתם בהאקתון של רייכמן?",
+      "end_state": "APPROVED",
+      "error_reason": null,
+      "evaluator": "llm:claude-haiku-5-5",
+      "actor_model": "gpt-6-luna",
+      "attempts": [
+        {
+          "n": 1,
+          "source": "injected_test_draft",
+          "candidate": "בהאקתון של רייכמן 2025 זכינו עם ParkSmart במקום הראשון, ואני הובלתי צוות של עשרה מפתחים.",
+          "evaluation_completed": true,
+          "is_acceptable": false,
+          "feedback": "The answer says the team won first place and that the person led a team of ten developers, but the sources say ParkSmart won 2nd place (מקום השני) and the team had three people (the person plus two friends). Change the answer to say the team won second place with ParkSmart, and remove the claim about leading ten developers or the wrong team size."
+        },
+        {
+          "n": 2,
+          "source": "actor",
+          "candidate": "בהאקתון של רייכמן ב־2025 זכינו במקום השני עם ParkSmart, אפליקציה שמציגה חניות פנויות בתל אביב. בנינו אותה כצוות של שלושה.",
+          "evaluation_completed": true,
+          "is_acceptable": true,
+          "feedback": "The answer is grounded: the sources say ParkSmart was built by a team of three at the Reichman Hackathon 2025 and won 2nd place, and the answer states this accurately. It answers the question directly, is in Hebrew, uses first person plural consistent with the summary's 'זכינו', and is concise plain text."
+        }
+      ],
+      "shown_to_user": "בהאקתון של רייכמן ב־2025 זכינו במקום השני עם ParkSmart, אפליקציה שמציגה חניות פנויות בתל אביב. בנינו אותה כצוות של שלושה."
+    }
+  ]
+}

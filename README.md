@@ -2,7 +2,7 @@
 
 Agentic AI Systems: Architecture and Engineering (RUNI, Dr. Paul Avrahami), assignment 1.
 
-A Hebrew Gradio chat that answers questions about one person on their behalf.
+A Gradio chat that answers questions about one person on their behalf. The conversation is in Hebrew.
 
 - An **Actor** writes each answer from the person's background files.
 - A separate **Critic** checks the answer and returns a structured `Evaluation` (`is_acceptable`, `feedback`).
@@ -50,14 +50,16 @@ uv run app.py
 
 Then open <http://127.0.0.1:7861> (`GRADIO_PORT` in `hw1/config.py`).
 
-The page is laid out right to left:
+The page is Gradio's stock `ChatInterface` with its default look: no custom theme and no CSS. The labels are in English, and the conversation itself is in Hebrew.
 
-- **Right:** the Hebrew conversation.
-- **Left:** the **"יומן בדיקה"** (inspection) panel, showing every attempt of the last question with the Critic's decision and feedback, the end state and the path of the JSON log.
-- **"הגדרות בדיקה":** test controls for the experiments: a scenario ID, an optional faulty first draft to inject, and a **mock evaluator** checkbox for the control-flow test.
-- **"שיחה חדשה":** starts a new conversation. Use a new chat for each independent scenario, and keep both S2 questions in the same chat, since the second one relies on the first.
+- **Left:** the chat. Type a question in Hebrew and press Enter.
+- **Right:** the **Inspection log**, showing every attempt of the last question with the Critic's decision and feedback, the end state, the evaluator, the scenario ID and the path of the JSON log.
+- **Test controls** (under the chat): a scenario ID, an optional faulty first draft to inject, and a **mock evaluator** checkbox for the control-flow test.
+- **The Clear button** (the trash icon on the chat) starts a new conversation. Use a new chat for each independent scenario, and keep both S2 questions in the same chat, since the second one relies on the first.
 
 The app keeps one JSON run log per chat and evaluator. It stores real Critic logs under `results/llm/` and mock logs under `results/mock/`. Starting a new chat gives subsequent questions new run logs.
+
+To see the page in the light theme whatever your system setting is, open <http://127.0.0.1:7861/?__theme=light>.
 
 ## Running the tests
 
@@ -151,8 +153,7 @@ Rejected drafts are never shown in the chat; they are kept only in the attempt r
 ## Project layout
 
 ```text
-app.py                 Gradio chat and inspection panel
-app.css                chat styling
+app.py                 Gradio chat and inspection log
 hw1/                   config, context builder, Actor, evaluator, Evaluation schema, loop, run log
 prompts/               the Actor and evaluator prompts
 me/                    the two background files (sample profile)

@@ -1,45 +1,39 @@
-"""Local Gradio chat and inspection panel (A4, E3)."""
+"""Local Gradio chat with a separate inspection log (A4, E3).
 
-from dataclasses import dataclass, field
+The chat is Gradio's stock ChatInterface, as in the course (L02 s17-19): Gradio keeps the
+displayed history and hands it to the chat function with every question. The page uses
+Gradio's default look. Only the conversation itself is in Hebrew (A4).
+"""
+
 from html import escape
 from pathlib import Path
-from uuid import uuid4
 
 import gradio as gr
 from anthropic import AnthropicError
 from openai import OpenAIError
 
 from hw1.actor import Actor
-from hw1.config import APP_CSS_FILE, GRADIO_PORT, PROJECT_ROOT, RESULTS_DIR
+from hw1.config import GRADIO_PORT, PROJECT_ROOT, RESULTS_DIR
 from hw1.context import Message, load_background
 from hw1.evaluator import Evaluator, MockRejectEvaluator
 from hw1.loop import (
     FROM_INJECTED_TEST_DRAFT,
     AnswerEvaluator,
     AnswerGenerator,
-    EndState,
     Outcome,
     answer_question,
 )
 from hw1.run_log import RunLog, redact_api_keys
 
-END_STATE_LABELS = {
-    EndState.APPROVED: "תשובה אושרה",
-    EndState.ATTEMPTS_EXHAUSTED: "מגבלת הניסיונות מוצתה",
-    EndState.TECHNICAL_ERROR: "שגיאה טכנית",
-}
-EMPTY_INSPECTION = '<p dir="rtl" class="inspection-empty">ממתין לשאלה.</p>'
+EMPTY_INSPECTION = "<p>Waiting for a question.</p>"
 
-
-@dataclass
-class ChatState:
-    """Gradio copies this per session. Open log handles stay on the server."""
-
-    history: list[Message] = field(default_factory=list)
-    session_id: str | None = None
+# The open run logs of one chat, by evaluator label (D2: LLM and mock logs stay apart).
+Runs = dict[str, RunLog]
 
 
 class ChatHandler:
+    """Answers one chat question with the loop and saves it to the chat's run log."""
+
     def __init__(
         self,
         *,
@@ -51,21 +45,22 @@ class ChatHandler:
         self._evaluator = evaluator
         self._results_dir = results_dir
         self._background = load_background()
-        self._runs: dict[str, dict[str, RunLog]] = {}
 
     def submit(
         self,
-        question: str | None,
-        state: ChatState,
-        scenario_id: str | None = None,
-        injected_draft: str | None = None,
+        question: str,
+        history: list[dict],
+        runs: Runs,
+        scenario_id: str = "",
+        injected_draft: str = "",
         use_mock: bool = False,
-    ) -> tuple[ChatState, str] | None:
-        question = (question or "").strip()
-        if not question:
-            return None
+    ) -> tuple[str, str, Runs]:
+        """Handle one question. Return what the user sees, the inspection log and the runs.
 
-        # Initialize clients on demand so a user can open the local UI before sending.
+        A4: only the first value enters the chat (the approved answer or a system notice).
+        The drafts and the feedback go to the inspection log and the JSON file.
+        """
+        # The model clients are built on the first question, so the page opens without keys.
         if self._actor is None:
             self._actor = Actor()
         if use_mock:
@@ -75,163 +70,151 @@ class ChatHandler:
                 self._evaluator = Evaluator()
             evaluator = self._evaluator
 
-        evaluator_name = getattr(evaluator, "name")
         outcome = answer_question(
-            redact_api_keys(question), state.history, self._background, self._actor, evaluator,
-            scenario_id=redact_api_keys((scenario_id or "").strip()) or None,
-            injected_first_draft=redact_api_keys((injected_draft or "").strip()) or None,
+            redact_api_keys(question),
+            plain_turns(history),
+            self._background,
+            self._actor,
+            evaluator,
+            scenario_id=redact_api_keys(scenario_id.strip()) or None,
+            injected_first_draft=redact_api_keys(injected_draft.strip()) or None,
         )
-        session_id = state.session_id or uuid4().hex
-        runs = self._runs.get(session_id, {})
-        run = runs.get(evaluator_name)
+
+        # C8, D2: one JSON log per chat and evaluator. An empty history is a new chat,
+        # so it starts new log files and the earlier ones are left as they are.
+        if not history:
+            runs = {}
+        run = runs.get(evaluator.name)
         if run is None:
-            # D2: one chat can switch modes while its LLM and mock results stay separate.
-            mode = "mock" if use_mock else "llm"
             run = RunLog.start(
-                self._results_dir / mode,
+                self._results_dir / ("mock" if use_mock else "llm"),
                 actor_model=getattr(self._actor, "model", None),
-                evaluator=evaluator_name,
+                evaluator=evaluator.name,
             )
+            runs = {**runs, evaluator.name: run}
         run.add(outcome)
-        runs[evaluator_name] = run
-        self._runs[session_id] = runs
 
-        history = [
-            {"role": turn["role"], "content": redact_api_keys(turn["content"])}
-            for turn in outcome.history
-        ]
         log_root = PROJECT_ROOT if run.path.is_relative_to(PROJECT_ROOT) else self._results_dir
-        log_path = run.path.relative_to(log_root)
-        return ChatState(history=history, session_id=session_id), format_inspection(outcome, log_path)
+        inspection = format_inspection(outcome, run.path.relative_to(log_root))
+        return redact_api_keys(outcome.shown_to_user), inspection, runs
 
-    def release_session(self, state: ChatState) -> None:
-        if state.session_id is not None:
-            self._runs.pop(state.session_id, None)
+
+def plain_turns(history: list[dict]) -> list[Message]:
+    """Return Gradio's chat history as plain role and content text, with keys redacted.
+
+    Gradio hands each message's content back as a list of text parts; the loop and the
+    models expect one string per turn.
+    """
+    turns = []
+    for turn in history:
+        content = turn["content"]
+        if not isinstance(content, str):
+            content = "".join(part["text"] for part in content if part.get("type") == "text")
+        turns.append({"role": turn["role"], "content": redact_api_keys(content)})
+    return turns
 
 
 def format_inspection(outcome: Outcome, log_path: Path) -> str:
-    """Render the latest attempt sequence as escaped text in its own panel."""
+    """Render one question's attempts as plain HTML for the inspection log (A4, E3).
+
+    Every text is redacted and escaped first, so no key reaches the screen and a draft
+    cannot add markup. dir="auto" lets the Hebrew drafts read right to left.
+    """
+
     def text(value: str) -> str:
         return escape(redact_api_keys(value))
 
-    mode = "מעריך שפה"
-    if (outcome.evaluator_name or "").startswith("mock:"):
-        mode = "מעריך מדומה · בדיקת זרימת הבקרה. לא תוצאה של מודל שפה."
-    sections = [
-        '<div class="inspection" dir="rtl">',
-        f'<p class="inspection-state" data-state="{outcome.end_state.value}">'
-        f'{END_STATE_LABELS[outcome.end_state]} '
-        f'<code dir="ltr">{outcome.end_state.value}</code></p>',
-        f'<p class="inspection-mode">{mode}</p>',
-        f'<p class="inspection-detail">מזהה תרחיש: <code dir="auto">{text(outcome.scenario_id or "—")}</code></p>',
-        f'<p class="inspection-detail">מעריך: <code dir="ltr">{text(outcome.evaluator_name or "—")}</code></p>',
+    evaluator_name = outcome.evaluator_name or "unknown"
+    parts = [
+        f"<p><b>End state:</b> <code>{outcome.end_state.value}</code></p>",
+        f"<p><b>Evaluator:</b> <code>{text(evaluator_name)}</code></p>",
     ]
+    if evaluator_name.startswith("mock:"):
+        # D2: a mock result must be marked as a control-flow test.
+        parts.append("<p><b>Control-flow test (mock). Not an LLM evaluation result.</b></p>")
+    parts.append(f"<p><b>Scenario ID:</b> <code>{text(outcome.scenario_id or 'none')}</code></p>")
     if outcome.error_reason is not None:
-        sections.append(f'<p class="feedback-label">סיבת השגיאה</p><pre dir="auto">{text(outcome.error_reason)}</pre>')
+        parts.append(f"<p><b>Error reason:</b></p><pre>{text(outcome.error_reason)}</pre>")
+
     for attempt in outcome.attempts:
         if not attempt.evaluation_completed:
-            decision = "הבדיקה לא הושלמה"
+            # C8: no decision was received, so none is shown.
+            decision = "evaluation not completed"
         elif attempt.is_acceptable:
-            decision = "אושרה"
+            decision = "approved"
         else:
-            decision = "נדחתה"
-        source = " · טיוטת בדיקה" if attempt.source == FROM_INJECTED_TEST_DRAFT else ""
-        candidate = text(attempt.candidate or "לא נוצרה תשובה.")
-        sections.append(
-            f'<section class="attempt"><h3>ניסיון {attempt.number}{source}</h3>'
-            f'<p class="attempt-decision">{decision}</p><p dir="auto">{candidate}</p>'
-        )
+            decision = "rejected"
+        source = " (injected test draft)" if attempt.source == FROM_INJECTED_TEST_DRAFT else ""
+        parts.append(f"<hr><p><b>Attempt {attempt.number}{source}: {decision}</b></p>")
+        parts.append(f'<p dir="auto">{text(attempt.candidate or "No answer was generated.")}</p>')
         if attempt.feedback is not None:
-            feedback = text(attempt.feedback)
-            sections.append(f'<p class="feedback-label">משוב</p><p dir="auto">{feedback}</p>')
+            parts.append(f'<p><b>Feedback:</b></p><p dir="auto">{text(attempt.feedback)}</p>')
         if attempt.evaluator_raw_output is not None:
             raw_output = text(attempt.evaluator_raw_output)
-            sections.append(f'<p class="feedback-label">פלט שלא עבר אימות</p><pre dir="auto">{raw_output}</pre>')
-        sections.append("</section>")
-    sections.append(f'<p class="inspection-detail">יומן JSON: <code dir="ltr">{text(log_path.as_posix())}</code></p>')
-    sections.append("</div>")
-    return "".join(sections)
+            parts.append(f"<p><b>Output that failed validation:</b></p><pre>{raw_output}</pre>")
+
+    # <wbr> lets the long path wrap at its slashes instead of running off the panel.
+    path = text(log_path.as_posix()).replace("/", "/<wbr>")
+    parts.append(f"<hr><p><b>JSON log:</b> <code>{path}</code></p>")
+    return "".join(parts)
+
+
+def require_question(question: str) -> dict:
+    """Refuse a blank message: it is not a question, so it runs no loop and logs nothing."""
+    return gr.validate(bool(question.strip()), "Type a question first.")
 
 
 def create_app(handler: ChatHandler | None = None) -> gr.Blocks:
+    """Build the page: the chat with its test controls, and the inspection log beside it."""
     if handler is None:
         handler = ChatHandler()
 
-    def on_submit(
-        question: str | None,
-        state: ChatState,
-        scenario_id: str | None,
-        injected_draft: str | None,
+    def respond(
+        question: str,
+        history: list[dict],
+        scenario_id: str,
+        injected_draft: str,
         use_mock: bool,
-    ) -> tuple:
+        runs: Runs,
+    ) -> tuple[str, str, str, Runs]:
         try:
-            result = handler.submit(question, state, scenario_id, injected_draft, use_mock)
+            answer, inspection, runs = handler.submit(
+                question, history, runs, scenario_id, injected_draft, use_mock
+            )
         except (AnthropicError, OpenAIError):
-            raise gr.Error("לא ניתן להתחבר למודל. בדקו את הגדרות הגישה המקומיות.") from None
+            raise gr.Error("Could not reach the model. Check the API keys in .env.") from None
         except OSError:
-            raise gr.Error("לא ניתן לשמור את יומן הבדיקה. נסו שוב.") from None
-        if result is None:
-            return (gr.skip(),) * 5
-        updated, inspection = result
-        return updated.history, updated, inspection, "", ""
+            raise gr.Error("Could not save the run log. Try again.") from None
+        # The injected draft is used once: its box is emptied for the next question.
+        return answer, inspection, "", runs
 
-    def on_new_chat(state: ChatState) -> tuple:
-        handler.release_session(state)
-        return [], ChatState(), EMPTY_INSPECTION, "", "", "", False
-
-    with gr.Blocks(title="שיחה עם נועה פרץ", analytics_enabled=False) as demo:
-        state = gr.State(ChatState(), delete_callback=handler.release_session)
-        gr.HTML(
-            '<header id="profile-header" dir="rtl">'
-            '<p>פרופיל לדוגמה</p><h1>שיחה עם נועה פרץ</h1></header>'
-        )
-        with gr.Row(elem_id="chat-layout"):
-            with gr.Column(scale=7, min_width=300):
-                chat = gr.Chatbot(
-                    label="שיחה", elem_id="chat-history", rtl=True, height=450,
-                    layout="bubble", render_markdown=False, allow_tags=False,
-                    allow_file_downloads=False, feedback_options=None, buttons=[],
-                    placeholder="<p dir=\"rtl\">שאלו על הלימודים, הניסיון או הפרויקטים של נועה.</p>",
+    with gr.Blocks(title="Chat with Noa Peretz", analytics_enabled=False) as demo:
+        gr.Markdown("# Chat with Noa Peretz\n\nSample profile: the details are fictional.")
+        runs = gr.State({})
+        # Created here and placed by Gradio: the three test controls go in an accordion
+        # under the chat, and the inspection log is rendered in the second column.
+        scenario_id = gr.Textbox(label="Scenario ID", render=False)
+        injected_draft = gr.Textbox(label="Faulty first draft to inject (optional)", render=False)
+        use_mock = gr.Checkbox(label="Mock evaluator (control-flow test)", render=False)
+        inspection = gr.HTML(EMPTY_INSPECTION, label="Inspection log", render=False)
+        with gr.Row():
+            with gr.Column(scale=2):
+                chat = gr.ChatInterface(
+                    respond,
+                    # rtl: the conversation is in Hebrew (A4).
+                    chatbot=gr.Chatbot(rtl=True),
+                    additional_inputs=[scenario_id, injected_draft, use_mock, runs],
+                    additional_inputs_accordion="Test controls",
+                    additional_outputs=[inspection, injected_draft, runs],
+                    validator=require_question,
                 )
-                with gr.Row(elem_id="composer"):
-                    question = gr.Textbox(
-                        label="השאלה שלך", elem_id="question", rtl=True, submit_btn="שליחה", scale=5,
-                        placeholder="לדוגמה: איזה פרויקט את הכי גאה בו?",
-                    )
-                    new_chat = gr.Button("שיחה חדשה", elem_id="new-chat", scale=1, min_width=100)
-            with gr.Column(scale=4, min_width=285):
-                with gr.Accordion("יומן בדיקה", open=True):
-                    inspection = gr.HTML(EMPTY_INSPECTION, elem_id="inspection-log")
-                with gr.Accordion("הגדרות בדיקה", open=False):
-                    scenario_id = gr.Textbox(label="מזהה תרחיש", elem_id="scenario-id", rtl=True)
-                    injected_draft = gr.Textbox(
-                        label="טיוטה ראשונה לבדיקה (רשות)", elem_id="injected-draft", lines=2, rtl=True,
-                    )
-                    use_mock = gr.Checkbox(label="מעריך מדומה · בדיקת זרימת הבקרה", elem_id="use-mock")
-        question.submit(
-            on_submit,
-            [question, state, scenario_id, injected_draft, use_mock],
-            [chat, state, inspection, question, injected_draft],
-            api_visibility="private", concurrency_id="chat", concurrency_limit=1, show_progress="minimal",
-        )
-        new_chat.click(
-            on_new_chat, [state],
-            [chat, state, inspection, question, injected_draft, scenario_id, use_mock],
-            api_visibility="private", concurrency_id="chat", concurrency_limit=1, show_progress="hidden",
-        )
+            with gr.Column(scale=1):
+                gr.Markdown("## Inspection log")
+                inspection.render()
+        # Clearing the chat starts a new conversation, so the old attempts are cleared too.
+        chat.chatbot.clear(lambda: EMPTY_INSPECTION, outputs=inspection)
     return demo
 
 
-def launch_app(demo: gr.Blocks) -> None:
-    theme = gr.themes.Soft(
-        primary_hue="teal", font=("Arial", "system-ui", "sans-serif"),
-        font_mono=("ui-monospace", "monospace"),
-    )
-    demo.launch(
-        server_name="127.0.0.1", server_port=GRADIO_PORT, share=False,
-        css_paths=APP_CSS_FILE, theme=theme, footer_links=[],
-    )
-
-
 if __name__ == "__main__":
-    launch_app(create_app())
+    create_app().launch(server_name="127.0.0.1", server_port=GRADIO_PORT)

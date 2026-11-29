@@ -49,19 +49,19 @@ The screenshots in [`screenshots/`](screenshots/) come from **separate live sess
 
 The app writes one JSON run log per chat and evaluator under `llm/` or `mock/`, with a new run ID for each log. Starting a new chat starts a new set of logs. Each linked log matches the path shown in its screenshot.
 
-**Cost of the screenshot sessions:** 17 API calls. 14 are in the five logs below (8 OpenAI, 6 Anthropic). The other 3 were an earlier S4 capture that was replaced, because the screenshot caught the inspection panel while it was still fading in. That log is not part of the submission, because no screenshot shows it.
+**Cost of the screenshot sessions:** 16 API calls. 14 are in the five logs below (8 OpenAI, 6 Anthropic). The other 2 were an earlier S1 capture that was replaced, because the log path ran off the edge of the inspection panel. That log is not part of the submission, because no screenshot shows it.
 
 ### Model evaluation
 
 | Screenshot | Scenario | What it shows | Log shown in the panel |
 |---|---|---|---|
-| [`s1-existing-information.png`](screenshots/s1-existing-information.png) | S1 | APPROVED on attempt 1, with the Critic's feedback | [`llm/10f56a10…/log.json`](llm/10f56a1045dc4241954ea1a61f95fb3e/log.json) |
-| [`s2-follow-up.png`](screenshots/s2-follow-up.png) | S2 | Two turns in one chat; the follow-up "ובאילו טכנולוגיות השתמשת בו?" resolved to StudyBuddy | [`llm/00155129…/log.json`](llm/00155129abb6499e8e88b71721afb42c/log.json) |
-| [`s3-missing-information.png`](screenshots/s3-missing-information.png) | S3 | "אין במקורות שלי מידע על מספר הטלפון שלי." approved | [`llm/62a5afe5…/log.json`](llm/62a5afe5bdd74752be658bae1b0015ad/log.json) |
-| [`s4-rejection-and-correction.png`](screenshots/s4-rejection-and-correction.png) | S4 | The injected faulty draft rejected with specific feedback, then the corrected answer approved | [`llm/171b9938…/log.json`](llm/171b9938c60a4e8da2d26049bed36370/log.json) |
+| [`s1-existing-information.png`](screenshots/s1-existing-information.png) | S1 | APPROVED on attempt 1, with the Critic's feedback | [`llm/385d53af…/log.json`](llm/385d53afbf3d442ca9d3035bcf06af42/log.json) |
+| [`s2-follow-up.png`](screenshots/s2-follow-up.png) | S2 | Two turns in one chat; the follow-up "ובאילו טכנולוגיות השתמשת בו?" resolved to StudyBuddy | [`llm/fbbd1865…/log.json`](llm/fbbd1865ee684d93a889bc9c8cc44cc2/log.json) |
+| [`s3-missing-information.png`](screenshots/s3-missing-information.png) | S3 | "אין במקורות שלי מידע על מספר הטלפון שלי." approved | [`llm/665feab8…/log.json`](llm/665feab8aaf6477fbfaee935a8f49b52/log.json) |
+| [`s4-rejection-and-correction.png`](screenshots/s4-rejection-and-correction.png) | S4 | The injected faulty draft rejected with specific feedback, then the corrected answer approved | [`llm/73a4bc7d…/log.json`](llm/73a4bc7de69946879b2594a4f8941e15/log.json) |
 
 ### Control-flow test (mock)
 
 | Screenshot | Scenario | What it shows | Log shown in the panel |
 |---|---|---|---|
-| [`s5-attempts-exhausted-mock.png`](screenshots/s5-attempts-exhausted-mock.png) | S5 | Three mock rejections and the exhausted notice, labelled "מעריך מדומה · בדיקת זרימת הבקרה. לא תוצאה של מודל שפה." | [`mock/023d70e4…/log.json`](mock/023d70e466294adfa4e7fac72ec1d380/log.json) |
+| [`s5-attempts-exhausted-mock.png`](screenshots/s5-attempts-exhausted-mock.png) | S5 | Three mock rejections and the exhausted notice, labelled "Control-flow test (mock). Not an LLM evaluation result." | [`mock/bd897b52…/log.json`](mock/bd897b52c3ea42cbb2edeeb119a00762/log.json) |

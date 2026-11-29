@@ -22,7 +22,7 @@ config:
 flowchart TB
     accTitle: ארכיטקטורת הצ׳אט האישי
     accDescr: הצ׳אט והמקורות מזינים לולאת יצירה והערכה. היא מסתיימת באישור, במיצוי ניסיונות או בשגיאה טכנית.
-    Chat["<b>ממשק הצ׳אט בעברית</b><br/><code>Gradio · app.py</code><br/>שאלה חדשה והיסטוריה מוצגת"]
+    Chat["<b>ממשק הצ׳אט</b><br/><code>Gradio ChatInterface · app.py</code><br/>שיחה בעברית: שאלה חדשה והיסטוריה מוצגת"]
     Sources[("<b>מקורות הרקע</b><br/><code>me/linkedin.txt · me/summary.txt</code><br/><code>context.load_background()</code>")]
 
     Turn["<b>פתיחת טיפול בשאלה</b><br/><code>loop.answer_question()</code><br/><code>MAX_ATTEMPTS = 3</code><br/>עד שלושה ניסיונות, כולל הראשון"]
@@ -37,7 +37,7 @@ flowchart TB
     Error["<b>שגיאה טכנית</b><br/><code>TECHNICAL_ERROR</code><br/>עצירה מיידית והודעת מערכת"]
 
     Finish["<b>תוצאת הטיפול בשאלה</b><br/><code>loop._finish() → Outcome</code>"]
-    Display["<b>עדכון הצ׳אט וההיסטוריה</b><br/>השאלה והתשובה המאושרת או הודעת המערכת<br/><code>ChatState.history</code>"]
+    Display["<b>עדכון הצ׳אט וההיסטוריה</b><br/>השאלה והתשובה המאושרת או הודעת המערכת<br/><code>gr.ChatInterface</code>"]
     Panel["<b>יומן בדיקה במסך</b><br/><code>app.py</code><br/><code>format_inspection()</code>"]
     Log[("<b>קובץ יומן הבדיקה</b><br/><code>RunLog.add()</code><br/>טיוטות, החלטות, משוב וסיבת שגיאה<br/><code>results/llm/…/log.json</code><br/><code>results/mock/…/log.json</code>")]
 

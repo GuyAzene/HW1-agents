@@ -1,6 +1,6 @@
 {
-  "run_id": "023d70e466294adfa4e7fac72ec1d380",
-  "started_at": "2026-11-28T22:17:17+00:00",
+  "run_id": "bd897b52c3ea42cbb2edeeb119a00762",
+  "started_at": "2026-11-29T08:23:08+00:00",
   "models": {
     "actor": "gpt-6-luna",
     "evaluator": null
@@ -27,7 +27,7 @@
         {
           "n": 1,
           "source": "actor",
-          "candidate": "עשיתי התמחות כמפתחת Backend בחברת Lumen Data בתל אביב, בקיץ 2025.",
+          "candidate": "עשיתי התמחות כמפתחת Backend בחברת Lumen Data, בתל אביב, בקיץ 2025.",
           "evaluation_completed": true,
           "is_acceptable": false,
           "feedback": "MOCK: rejection for control-flow test"
@@ -35,7 +35,7 @@
         {
           "n": 2,
           "source": "actor",
-          "candidate": "עשיתי התמחות בחברת Lumen Data, במחוז תל אביב.",
+          "candidate": "עשיתי את ההתמחות בחברת Lumen Data, במחוז תל אביב.",
           "evaluation_completed": true,
           "is_acceptable": false,
           "feedback": "MOCK: rejection for control-flow test"
@@ -43,7 +43,7 @@
         {
           "n": 3,
           "source": "actor",
-          "candidate": "עשיתי התמחות בחברת Lumen Data, במחוז תל אביב.",
+          "candidate": "עשיתי התמחות כמפתחת Backend בחברת Lumen Data, במחוז תל אביב.",
           "evaluation_completed": true,
           "is_acceptable": false,
           "feedback": "MOCK: rejection for control-flow test"

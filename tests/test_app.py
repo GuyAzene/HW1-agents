@@ -1,14 +1,15 @@
-"""Exercise the chat handlers without model calls or results in the repository."""
+"""Exercise the chat handler and its Gradio wiring without model calls or repository results."""
 
+import asyncio
 import json
 from pathlib import Path
 from unittest.mock import Mock
 
 import pytest
 
-from app import EMPTY_INSPECTION, ChatHandler, ChatState, create_app
+from app import EMPTY_INSPECTION, ChatHandler, create_app, plain_turns, require_question
 from hw1.actor import Actor
-from hw1.config import EVALUATOR_MODEL, TECHNICAL_ERROR_NOTICE
+from hw1.config import ATTEMPTS_EXHAUSTED_NOTICE, EVALUATOR_MODEL, TECHNICAL_ERROR_NOTICE
 from hw1.evaluator import EvaluationError, Evaluator, MockRejectEvaluator
 from hw1.schemas import Evaluation
 
@@ -24,7 +25,29 @@ def fake_handler(tmp_path: Path) -> tuple[ChatHandler, Mock, Mock]:
     return ChatHandler(actor=actor, evaluator=evaluator, results_dir=tmp_path), actor, evaluator
 
 
-def test_follow_up_keeps_only_delivered_turns_in_chat(tmp_path: Path) -> None:
+def gradio_history(*texts: str) -> list[dict]:
+    """The chat history as Gradio hands it over: user and assistant turns with text parts."""
+    return [
+        {
+            "role": "user" if index % 2 == 0 else "assistant",
+            "metadata": None,
+            "content": [{"type": "text", "text": text}],
+            "options": None,
+        }
+        for index, text in enumerate(texts)
+    ]
+
+
+def plain(*texts: str) -> list[dict]:
+    """The same turns as the loop and the models receive them: role and one content string."""
+    return [
+        {"role": "user" if index % 2 == 0 else "assistant", "content": text}
+        for index, text in enumerate(texts)
+    ]
+
+
+def test_only_the_delivered_answer_enters_the_chat(tmp_path: Path) -> None:
+    # A4: the chat gets the approved answer; the rejected draft and the feedback go to the log.
     handler, actor, evaluator = fake_handler(tmp_path)
     actor.generate.side_effect = ["זכינו במקום השני.", "בנינו אפליקציה לחניה."]
     evaluator.evaluate.side_effect = [
@@ -32,100 +55,108 @@ def test_follow_up_keeps_only_delivered_turns_in_chat(tmp_path: Path) -> None:
         APPROVED,
         APPROVED,
     ]
-    original = ChatState()
-    first = handler.submit("באיזה מקום זכיתם?", original, "S4", "זכינו במקום הראשון.")
-    assert first is not None
-    state, inspection = first
-    assert original.history == []
-    assert [turn["content"] for turn in state.history] == ["באיזה מקום זכיתם?", "זכינו במקום השני."]
-    assert "ניסיון 1 · טיוטת בדיקה" in inspection
-    assert "זכינו במקום הראשון." in inspection and "Change first place" in inspection
-    assert "ניסיון 2" in inspection and "תשובה אושרה" in inspection
 
-    follow_up = handler.submit("ומה בניתם שם?", state, "S4")
-    assert follow_up is not None
-    updated, inspection = follow_up
-    assert updated.history[:2] == state.history
-    assert updated.history[-1]["content"] == "בנינו אפליקציה לחניה."
-    assert actor.generate.call_args.args[1] == state.history
-    assert evaluator.evaluate.call_args.args[3] == state.history
-    assert "ניסיון 1" in inspection and "Change first place" not in inspection
+    answer, inspection, runs = handler.submit(
+        "באיזה מקום זכיתם?", [], {}, "S4", "זכינו במקום הראשון."
+    )
+
+    assert answer == "זכינו במקום השני."
+    assert "Attempt 1 (injected test draft): rejected" in inspection
+    assert "זכינו במקום הראשון." in inspection and "Change first place" in inspection
+    assert "Attempt 2: approved" in inspection and "<code>APPROVED</code>" in inspection
+
+    history = gradio_history("באיזה מקום זכיתם?", answer)
+    follow_up, inspection, runs = handler.submit("ומה בניתם שם?", history, runs, "S4")
+
+    assert follow_up == "בנינו אפליקציה לחניה."
+    assert actor.generate.call_args.args[1] == plain("באיזה מקום זכיתם?", answer)
+    assert evaluator.evaluate.call_args.args[3] == plain("באיזה מקום זכיתם?", answer)
+    # The inspection log shows the latest question only; the file keeps both.
+    assert "Attempt 1: approved" in inspection and "Change first place" not in inspection
     path, = (tmp_path / "llm").glob("*/log.json")
     records = json.loads(path.read_text(encoding="utf-8"))["questions"]
     assert [record["question"] for record in records] == ["באיזה מקום זכיתם?", "ומה בניתם שם?"]
 
 
 def test_follow_up_sends_full_history_to_both_roles(tmp_path: Path) -> None:
+    # A3, D7: the Actor and the Critic both get every earlier displayed turn.
     handler, actor, evaluator = fake_handler(tmp_path)
-    actor.generate.side_effect = ["התמחיתי ב-Lumen Data.", "בניתי נקודות קצה.", "השתמשתי ב-FastAPI."]
-    first = handler.submit("איפה התמחית?", ChatState(), "S1")
-    assert first is not None
-    second = handler.submit("ומה עשית שם?", first[0], "S2")
-    assert second is not None
+    actor.generate.return_value = "השתמשתי ב-FastAPI."
+    earlier = ("איפה התמחית?", "התמחיתי ב-Lumen Data.", "ומה עשית שם?", "בניתי נקודות קצה.")
 
-    third = handler.submit("ובאיזו טכנולוגיה השתמשת?", second[0], "S2")
+    handler.submit("ובאיזו טכנולוגיה השתמשת?", gradio_history(*earlier), {}, "S2")
 
-    assert third is not None
-    history = second[0].history
-    assert [turn["content"] for turn in history] == [
-        "איפה התמחית?", "התמחיתי ב-Lumen Data.", "ומה עשית שם?", "בניתי נקודות קצה.",
-    ]
-    assert actor.generate.call_args.args[1] == history
-    assert evaluator.evaluate.call_args.args[3] == history
-    assert third[0].history[:-2] == history
+    assert actor.generate.call_args.args[1] == plain(*earlier)
+    assert evaluator.evaluate.call_args.args[3] == plain(*earlier)
+
+
+def test_history_text_parts_become_plain_strings() -> None:
+    assert plain_turns(gradio_history("שאלה", "תשובה")) == plain("שאלה", "תשובה")
+    assert plain_turns(plain("שאלה", "תשובה")) == plain("שאלה", "תשובה")
 
 
 def test_switching_modes_keeps_llm_and_mock_runs_separate(tmp_path: Path) -> None:
+    # D2: mock results are labelled and stored apart from the LLM results.
     handler, actor, evaluator = fake_handler(tmp_path)
     actor.generate.return_value = "תשובה מהפרופיל."
-    first = handler.submit("שאלה", ChatState(), "S1")
-    assert first is not None
-    second = handler.submit("שאלת בדיקה", first[0], "S5", use_mock=True)
-    assert second is not None
-    state, inspection = second
+    answer, _, runs = handler.submit("שאלה", [], {}, "S1")
 
-    assert state.history[-1]["content"].startswith("[הודעת מערכת]")
-    assert "מעריך מדומה · בדיקת זרימת הבקרה" in inspection
-    assert "לא תוצאה של מודל שפה" in inspection
+    notice, inspection, runs = handler.submit(
+        "שאלת בדיקה", gradio_history("שאלה", answer), runs, "S5", use_mock=True
+    )
+
+    assert notice == ATTEMPTS_EXHAUSTED_NOTICE
+    assert "Control-flow test (mock). Not an LLM evaluation result." in inspection
     assert "mock:always-reject" in inspection
-    assert "מגבלת הניסיונות מוצתה <code dir=\"ltr\">ATTEMPTS_EXHAUSTED</code>" in inspection
-    assert "ניסיון 3" in inspection
+    assert "<code>ATTEMPTS_EXHAUSTED</code>" in inspection
+    assert "Attempt 3: rejected" in inspection
     evaluator.evaluate.assert_called_once()
     llm, = (tmp_path / "llm").glob("*/log.json")
     mock, = (tmp_path / "mock").glob("*/log.json")
     llm_record, = json.loads(llm.read_text(encoding="utf-8"))["questions"]
     mock_record, = json.loads(mock.read_text(encoding="utf-8"))["questions"]
     assert llm_record["evaluator"] == evaluator.name and llm_record["scenario_id"] == "S1"
-    assert mock_record["evaluator"] == MockRejectEvaluator.name and mock_record["scenario_id"] == "S5"
+    assert mock_record["evaluator"] == MockRejectEvaluator.name
+    assert mock_record["scenario_id"] == "S5"
 
 
-def test_blank_input_and_independent_browser_sessions(tmp_path: Path) -> None:
+def test_a_new_chat_starts_new_logs_and_keeps_the_old_ones(tmp_path: Path) -> None:
     handler, actor, _ = fake_handler(tmp_path)
-    assert handler.submit("  ", ChatState()) is None
-    actor.generate.assert_not_called()
-    assert list(tmp_path.iterdir()) == []
     actor.generate.return_value = "תשובה."
-    first = handler.submit("שאלה ראשונה", ChatState())
-    second = handler.submit("שאלה אחרת", ChatState())
-    assert first is not None and second is not None
-    assert first[0].session_id != second[0].session_id
-    assert len(first[0].history) == len(second[0].history) == 2
+    _, _, runs = handler.submit("שאלה ראשונה", [], {})
+    old_logs = {path: path.read_bytes() for path in tmp_path.glob("*/*/log.json")}
+    assert len(old_logs) == 1
+
+    # An empty history means the chat was cleared (or another browser session started).
+    handler.submit("שאלה חדשה", [], runs)
+
+    assert actor.generate.call_args.args[1] == []
     assert len(list((tmp_path / "llm").glob("*/log.json"))) == 2
+    assert all(path.read_bytes() == content for path, content in old_logs.items())
 
 
-def test_inspection_escapes_text_and_redacts_credentials(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_a_blank_message_is_refused() -> None:
+    assert require_question("  ")["is_valid"] is False
+    assert require_question("מה את לומדת?")["is_valid"] is True
+
+
+def test_inspection_escapes_text_and_redacts_credentials(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # E3: no key reaches the screen, the models or the log, and a draft cannot add markup.
     handler, actor, evaluator = fake_handler(tmp_path)
     secret = "fixture-private-value"
     monkeypatch.setenv("ANTHROPIC_API_KEY", secret)
     actor.generate.return_value = f"<strong>{secret}</strong>"
     evaluator.evaluate.return_value = Evaluation(is_acceptable=True, feedback=f"<tag> {secret}")
 
-    result = handler.submit(f"שאלה {secret}", ChatState())
+    answer, inspection, _ = handler.submit(
+        f"שאלה {secret}", gradio_history(f"קודם {secret}", "תשובה"), {}
+    )
 
-    assert result is not None
-    state, inspection = result
     assert secret not in actor.generate.call_args.args[0]
-    assert secret not in repr(state.history) and secret not in inspection
+    assert secret not in repr(actor.generate.call_args.args[1])
+    assert secret not in answer and secret not in inspection
     assert "&lt;strong&gt;[redacted]&lt;/strong&gt;" in inspection
     assert "&lt;tag&gt; [redacted]" in inspection
 
@@ -133,6 +164,7 @@ def test_inspection_escapes_text_and_redacts_credentials(tmp_path: Path, monkeyp
 def test_technical_failure_shows_escaped_and_redacted_diagnostics(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    # B6, C6, C8: the user gets the notice, and the log says the evaluation did not complete.
     handler, actor, evaluator = fake_handler(tmp_path)
     secret = "fixture-private-value"
     monkeypatch.setenv("ANTHROPIC_API_KEY", secret)
@@ -141,16 +173,16 @@ def test_technical_failure_shows_escaped_and_redacted_diagnostics(
         f"<error> {secret}", raw_output=f"<invalid> {secret}",
     )
 
-    result = handler.submit("שאלה", ChatState())
+    answer, inspection, _ = handler.submit("שאלה", [], {})
 
-    assert result is not None
-    state, inspection = result
-    assert state.history[-1]["content"] == TECHNICAL_ERROR_NOTICE
-    assert "הבדיקה לא הושלמה" in inspection and "טיוטה לבדיקה." in inspection
-    assert 'שגיאה טכנית <code dir="ltr">TECHNICAL_ERROR</code>' in inspection
-    assert "סיבת השגיאה" in inspection and "&lt;error&gt; [redacted]" in inspection
-    assert "פלט שלא עבר אימות" in inspection and "&lt;invalid&gt; [redacted]" in inspection
-    assert secret not in inspection and "<error>" not in inspection and "<invalid>" not in inspection
+    assert answer == TECHNICAL_ERROR_NOTICE
+    assert "Attempt 1: evaluation not completed" in inspection and "טיוטה לבדיקה." in inspection
+    assert "<code>TECHNICAL_ERROR</code>" in inspection
+    assert "Error reason:" in inspection and "&lt;error&gt; [redacted]" in inspection
+    assert "Output that failed validation:" in inspection
+    assert "&lt;invalid&gt; [redacted]" in inspection
+    assert secret not in inspection and "<error>" not in inspection
+    assert "<invalid>" not in inspection
 
 
 def test_inspection_identifies_the_scenario_evaluator_and_relative_log(
@@ -160,56 +192,60 @@ def test_inspection_identifies_the_scenario_evaluator_and_relative_log(
     handler, actor, evaluator = fake_handler(tmp_path / "results")
     actor.generate.return_value = "השתמשתי ב-FastAPI."
 
-    result = handler.submit("באיזו טכנולוגיה השתמשת?", ChatState(), "S2 <follow-up>")
+    _, inspection, _ = handler.submit("באיזו טכנולוגיה השתמשת?", [], {}, "S2 <follow-up>")
 
-    assert result is not None
-    _, inspection = result
     path, = (tmp_path / "results" / "llm").glob("*/log.json")
-    assert 'תשובה אושרה <code dir="ltr">APPROVED</code>' in inspection
-    assert "מזהה תרחיש" in inspection and "S2 &lt;follow-up&gt;" in inspection
+    assert "<code>APPROVED</code>" in inspection
+    assert "Scenario ID:" in inspection and "S2 &lt;follow-up&gt;" in inspection
     assert evaluator.name in inspection
-    assert path.relative_to(tmp_path).as_posix() in inspection
+    assert path.relative_to(tmp_path).as_posix() in inspection.replace("<wbr>", "")
     assert str(tmp_path) not in inspection
 
 
-def test_new_chat_button_clears_the_display_and_releases_the_old_runs(tmp_path: Path) -> None:
-    handler, actor, _ = fake_handler(tmp_path)
-    actor.generate.return_value = "תשובה."
-    first = handler.submit("שאלה ראשונה", ChatState())
-    assert first is not None
-    old_state = first[0]
-    old_mock = handler.submit("בדיקה", old_state, use_mock=True)
-    assert old_mock is not None
-    old_state = old_mock[0]
-    old_logs = {path: path.read_bytes() for path in tmp_path.glob("*/*/log.json")}
-    assert len(old_logs) == 2
-
+def test_the_page_wires_the_chat_the_controls_and_the_inspection_log(tmp_path: Path) -> None:
+    handler, actor, evaluator = fake_handler(tmp_path)
     demo = create_app(handler)
     config = demo.get_config_file()
-    button_id = next(item["id"] for item in config["components"] if item["props"].get("elem_id") == "new-chat")
-    reset_event = next(event for event in config["dependencies"] if (button_id, "click") in event["targets"])
-    reset = demo.fns[reset_event["id"]].fn
-    chat, state, inspection, question, draft, scenario, use_mock = reset(old_state)
+    components = {item["id"]: item for item in config["components"]}
+    labels = {item["props"].get("label") for item in config["components"]}
 
-    assert chat == state.history == [] and state.session_id is None
-    assert inspection == EMPTY_INSPECTION
-    assert (question, draft, scenario, use_mock) == ("", "", "", False)
-    assert old_state.session_id not in handler._runs
-    next_turn = handler.submit("שאלה חדשה", state)
-    assert next_turn is not None and next_turn[0].session_id != old_state.session_id
-    assert actor.generate.call_args.args[1] == []
-    assert len(list((tmp_path / "llm").glob("*/log.json"))) == 2
-    assert all(path.read_bytes() == content for path, content in old_logs.items())
-
-
-def test_blocks_wire_rtl_history_and_test_controls(tmp_path: Path) -> None:
-    handler, actor, evaluator = fake_handler(tmp_path)
-    configuration = create_app(handler).get_config_file()
-    components = {item["props"].get("elem_id"): item for item in configuration["components"]}
-
-    assert components["chat-history"]["props"]["rtl"] is True
-    assert components["chat-history"]["props"]["buttons"] == []
-    assert components["question"]["props"]["rtl"] is True
-    assert {"scenario-id", "injected-draft", "use-mock", "inspection-log"} <= components.keys()
+    chatbot, = (item for item in components.values() if item["type"] == "chatbot")
+    assert chatbot["props"]["rtl"] is True
+    assert {"Scenario ID", "Faulty first draft to inject (optional)"} <= labels
+    assert {"Mock evaluator (control-flow test)", "Inspection log", "Test controls"} <= labels
+    # Building the page calls no model.
     actor.generate.assert_not_called()
     evaluator.evaluate.assert_not_called()
+
+    # One chat message through the function Gradio calls: (question, history, controls, runs).
+    actor.generate.return_value = "זכינו במקום השני."
+    evaluator.evaluate.side_effect = [
+        Evaluation(is_acceptable=False, feedback="Change first place to second place."),
+        APPROVED,
+    ]
+    chat_event = next(event for event in config["dependencies"] if event["api_name"] == "respond")
+    outputs = [components[output]["type"] for output in chat_event["outputs"]]
+    assert outputs[2:] == ["html", "textbox", "state"]
+    respond = demo.fns[chat_event["id"]].fn
+    answer, history, inspection, draft_box, runs = asyncio.run(
+        respond("באיזה מקום זכיתם?", [], "S4", "זכינו במקום הראשון.", False, {})
+    )
+
+    assert answer == "זכינו במקום השני."
+    assert [turn["content"] for turn in history] == ["באיזה מקום זכיתם?", "זכינו במקום השני."]
+    assert "Attempt 1 (injected test draft): rejected" in inspection
+    # The injected draft is used once: its box comes back empty.
+    assert draft_box == ""
+    assert list(runs) == [evaluator.name]
+
+    # Gradio's Clear button also resets the inspection log.
+    clear_events = [
+        event for event in config["dependencies"]
+        if (chatbot["id"], "clear") in [tuple(target) for target in event["targets"]]
+    ]
+    reset = next(
+        demo.fns[event["id"]].fn for event in clear_events
+        if [components[output]["type"] for output in event["outputs"]] == ["html"]
+    )
+    assert reset() == EMPTY_INSPECTION
+

@@ -1,6 +1,6 @@
 {
-  "run_id": "00155129abb6499e8e88b71721afb42c",
-  "started_at": "2026-11-28T22:16:47+00:00",
+  "run_id": "fbbd1865ee684d93a889bc9c8cc44cc2",
+  "started_at": "2026-11-29T08:22:29+00:00",
   "models": {
     "actor": "gpt-6-luna",
     "evaluator": "claude-haiku-5-5"
@@ -30,7 +30,7 @@
           "candidate": "הפרויקט האישי שאני הכי גאה בו הוא StudyBuddy — בוט טלגרם שבוחן סטודנטים על סיכומי ההרצאות שלהם. בניתי אותו ב־Python, עם ה־API של OpenAI ו־SQLite.",
           "evaluation_completed": true,
           "is_acceptable": true,
-          "feedback": "The answer names StudyBuddy as the personal project the person is most proud of, which matches the summary source ('הפרויקט האישי שאני הכי גאה בו הוא StudyBuddy'). The description (Telegram bot quizzing students on their lecture notes, built with Python, OpenAI API and SQLite) is supported by both sources. It is in Hebrew, first person, feminine grammatical form consistent with the summary, concise, and plain text."
+          "feedback": "The answer names StudyBuddy as the personal project the person is most proud of, which matches the summary source (\"הפרויקט האישי שאני הכי גאה בו הוא StudyBuddy\"). The description as a Telegram bot quizzing students on their lecture notes and the tech stack (Python, OpenAI API, SQLite) match the sources. It is in Hebrew, first person, feminine gender as in the sources, concise, and plain text."
         }
       ],
       "shown_to_user": "הפרויקט האישי שאני הכי גאה בו הוא StudyBuddy — בוט טלגרם שבוחן סטודנטים על סיכומי ההרצאות שלהם. בניתי אותו ב־Python, עם ה־API של OpenAI ו־SQLite."
@@ -49,7 +49,7 @@
           "candidate": "השתמשתי ב־Python, ב־API של OpenAI וב־SQLite.",
           "evaluation_completed": true,
           "is_acceptable": true,
-          "feedback": "The answer is grounded: the summary and LinkedIn sources say StudyBuddy was built with Python, the OpenAI API and SQLite, and the history confirms StudyBuddy is the project in question. It is in Hebrew, first person, concise, plain text, and uses the feminine forms consistent with the summary."
+          "feedback": "The answer correctly lists Python, the OpenAI API and SQLite as the technologies used for StudyBuddy, matching both the LinkedIn project entry and the summary. It is in Hebrew, first person, concise, plain text, and resolves the follow-up reference to StudyBuddy from the history."
         }
       ],
       "shown_to_user": "השתמשתי ב־Python, ב־API של OpenAI וב־SQLite."
