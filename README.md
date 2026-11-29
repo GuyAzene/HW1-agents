@@ -38,7 +38,7 @@ scripts/
 └── run_scenarios.py      runs the five scenarios         (uv run scripts/run_scenarios.py)
 tests/                    automated tests                 (uv run pytest)
 results-and-report/
-├── report.pdf            the short report, with the diagram, results and manual check
+├── report.pdf            the short report, with the diagram and the results
 ├── architecture.png      the architecture diagram
 ├── run-logs/             the submitted run logs, one per scenario
 └── screenshots/          the chat and its inspection log, one image per scenario
