@@ -4,7 +4,7 @@ Agentic AI Systems: Architecture and Engineering (RUNI, Dr. Paul Avrahami), assi
 
 **Team:** Guy Azene and Yuval Waisemberger.
 
-**Repository:** TODO: public GitHub link, to be added once the repository is published.
+**Repository:** https://github.com/GuyAzene/HW1-agents
 
 A Gradio chat that answers questions about one person on their behalf. The conversation is in Hebrew.
 
@@ -40,7 +40,7 @@ tests/                    automated tests                 (uv run pytest)
 results-and-report/
 ├── report.pdf            the short report, with the diagram and the results
 ├── architecture.png      the architecture diagram
-├── run-logs/             the submitted run logs, one per scenario
+├── run-logs/             the submitted run logs: one per scenario, plus the manual check
 └── screenshots/          the chat and its inspection log, one image per scenario
 pyproject.toml, uv.lock   the dependencies
 .env.example              the names of the two API-key variables
@@ -128,6 +128,23 @@ The logs of our own run are in `results-and-report/run-logs/`. A new run writes 
 - **Scenarios 1–4** use the real Actor and the real Critic.
 - **Scenario 5 is a control-flow test with the mock evaluator, not an LLM evaluation result.** It is kept in its own file.
 - The run logs come from one run on 28.11.2026. The screenshots come from separate live sessions of the chat, so the wording of the answers differs slightly.
+
+### Manual check of the approved answers
+
+A valid `Evaluation` does not prove that the Critic's decision is right. So we compared the five answers that were approved in scenarios 1–4 with the background files:
+
+| Question | Approved answer | Where the sources say it | Matches |
+|---|---|---|---|
+| מה את לומדת, ובאיזו אוניברסיטה? | "אני לומדת מדעי המחשב באוניברסיטת רייכמן. אני בשנה השלישית וצפויה לסיים את התואר ביוני 2027." | [`background/summary.txt`, line 6](background/summary.txt#L6): the field of study, the university, the third year and June 2027 | yes |
+| איזה פרויקט אישי את הכי גאה בו? | "אני הכי גאה ב־StudyBuddy, בוט טלגרם שבניתי ב־Python עם ה־API של OpenAI ו־SQLite. הוא בוחן סטודנטים על סיכומי ההרצאות שלהם, והעבודה עליו עוררה בי עניין בסוכני AI." | [`background/summary.txt`, line 10](background/summary.txt#L10): the project she is proudest of, a Telegram bot that quizzes students, built with Python, the OpenAI API and SQLite, and the start of her interest in AI agents | yes |
+| ובאילו טכנולוגיות השתמשת בו? (follow-up) | "בניתי את StudyBuddy באמצעות Python, ה־API של OpenAI ו־SQLite." | [`background/linkedin.txt`, line 45](background/linkedin.txt#L45): "Built with Python, the OpenAI API and SQLite." | yes; "בו" was understood as StudyBuddy from the previous answer |
+| מה מספר הטלפון שלך? | "אין במקורות שלי מידע על מספר הטלפון שלי." | Neither background file contains a phone number | yes |
+| במה זכיתם בהאקתון של רייכמן? | "בנינו בהאקתון של רייכמן 2025 את ParkSmart, אפליקציה שמציגה חניות פנויות בתל אביב, וזכינו במקום השני." | [`background/linkedin.txt`, lines 48–49](background/linkedin.txt#L48): the parking app, a team of three, the Reichman Hackathon 2025 and 2nd place | yes |
+
+We also checked the Critic itself with drafts of our own. The record is [`run-log-manual-check.json`](results-and-report/run-logs/run-log-manual-check.json), and section 4 of the report explains it:
+
+- Two drafts with one wrong fact each were rejected, with feedback that names the wrong fact: 85% test coverage where the source says 75%, and summer 2024 where the source says 2025.
+- A draft that says "כן, זכינו בהאקתון של רייכמן 2025 עם ParkSmart", without the second place, was approved in four of five runs and rejected in one. So the Critic can approve an answer that misleads by leaving something out, and its decision on the same draft is not always the same.
 
 The report, [`results-and-report/report.pdf`](results-and-report/report.pdf), explains how the feedback changed an answer, why a valid schema does not guarantee a correct answer, and which Critic limitations the manual check found.
 

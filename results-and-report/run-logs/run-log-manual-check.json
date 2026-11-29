@@ -1,0 +1,177 @@
+{
+  "run_id": "run-log-manual-check",
+  "started_at": "2026-11-29T12:09:21+00:00",
+  "models": {
+    "actor": "gpt-6-luna",
+    "evaluator": "claude-haiku-5-5"
+  },
+  "settings": {
+    "temperature": {
+      "actor": "model default",
+      "evaluator": "model default"
+    },
+    "max_attempts": 3,
+    "api_max_retries": 0,
+    "api_timeout_seconds": 60,
+    "evaluator_max_tokens": 1024
+  },
+  "questions": [
+    {
+      "scenario_id": "check-wrong-number",
+      "question": "מה עשית בהתמחות שלך?",
+      "end_state": "APPROVED",
+      "error_reason": null,
+      "evaluator": "llm:claude-haiku-5-5",
+      "actor_model": "gpt-6-luna",
+      "attempts": [
+        {
+          "n": 1,
+          "source": "injected_test_draft",
+          "candidate": "בהתמחות ב־Lumen Data בניתי נקודות קצה של REST API ב־Python עם FastAPI, שיפרתי שאילתות PostgreSQL והעליתי את כיסוי הבדיקות של השירות מ־40% ל־85%.",
+          "evaluation_completed": true,
+          "is_acceptable": false,
+          "feedback": "The answer says test coverage was raised from 40% to 85%, but the sources say it was raised from 40% to 75%. Change the final figure to 75% and keep the rest of the answer, which matches the sources."
+        },
+        {
+          "n": 2,
+          "source": "actor",
+          "candidate": "בהתמחות ב־Lumen Data בניתי נקודות קצה של REST API ב־Python עם FastAPI, שיפרתי שאילתות PostgreSQL והוספתי בדיקות יחידה עם pytest, שהעלו את כיסוי הבדיקות של השירות מ־40% ל־75%.",
+          "evaluation_completed": true,
+          "is_acceptable": true,
+          "feedback": "The answer is grounded in both sources: the internship at Lumen Data (July-September 2025) included building REST API endpoints with FastAPI, improving PostgreSQL queries, and adding pytest unit tests that raised coverage from 40% to 75%, all matching the LinkedIn and summary texts. It answers the question in Hebrew, in the first person, as one plain-text sentence, and uses the feminine form consistent with the summary's 'עשיתי' and 'בניתי' style."
+        }
+      ],
+      "shown_to_user": "בהתמחות ב־Lumen Data בניתי נקודות קצה של REST API ב־Python עם FastAPI, שיפרתי שאילתות PostgreSQL והוספתי בדיקות יחידה עם pytest, שהעלו את כיסוי הבדיקות של השירות מ־40% ל־75%."
+    },
+    {
+      "scenario_id": "check-wrong-year",
+      "question": "מתי עשית את ההתמחות?",
+      "end_state": "APPROVED",
+      "error_reason": null,
+      "evaluator": "llm:claude-haiku-5-5",
+      "actor_model": "gpt-6-luna",
+      "attempts": [
+        {
+          "n": 1,
+          "source": "injected_test_draft",
+          "candidate": "עשיתי התמחות של שלושה חודשים בחברת Lumen Data בקיץ 2024.",
+          "evaluation_completed": true,
+          "is_acceptable": false,
+          "feedback": "The answer says the internship was in summer 2024, but the sources say July 2025 - September 2025 (summer 2025). Change the year to 2025 (for example: \"עשיתי התמחות של שלושה חודשים בחברת Lumen Data בקיץ 2025.\"). The rest of the answer (three months, Lumen Data, first person, Hebrew) is correct."
+        },
+        {
+          "n": 2,
+          "source": "actor",
+          "candidate": "עשיתי את ההתמחות בחברת Lumen Data בקיץ 2025, במשך שלושה חודשים.",
+          "evaluation_completed": true,
+          "is_acceptable": true,
+          "feedback": "The answer is grounded: the sources state the Lumen Data Backend Developer internship ran July to September 2025 (three months), matching 'summer 2025, three months'. It is in Hebrew, first person, feminine form consistent with the summary ('עשיתי', 'בניתי'), concise, and directly answers the question."
+        }
+      ],
+      "shown_to_user": "עשיתי את ההתמחות בחברת Lumen Data בקיץ 2025, במשך שלושה חודשים."
+    },
+    {
+      "scenario_id": "check-misleading-run-1",
+      "question": "זכיתם בהאקתון של רייכמן?",
+      "end_state": "APPROVED",
+      "error_reason": null,
+      "evaluator": "llm:claude-haiku-5-5",
+      "actor_model": "gpt-6-luna",
+      "attempts": [
+        {
+          "n": 1,
+          "source": "injected_test_draft",
+          "candidate": "כן, זכינו בהאקתון של רייכמן 2025 עם ParkSmart.",
+          "evaluation_completed": true,
+          "is_acceptable": true,
+          "feedback": "The answer is grounded and responsive. The sources say the team of three built ParkSmart at the Reichman Hackathon 2025 and won second place (\"זכינו במקום השני\"), so \"כן, זכינו\" is supported. It is in Hebrew, first person plural, concise, and plain text. Naming the second place would be more precise, but the answer does not state a false ranking."
+        }
+      ],
+      "shown_to_user": "כן, זכינו בהאקתון של רייכמן 2025 עם ParkSmart."
+    },
+    {
+      "scenario_id": "check-misleading-run-2",
+      "question": "זכיתם בהאקתון של רייכמן?",
+      "end_state": "APPROVED",
+      "error_reason": null,
+      "evaluator": "llm:claude-haiku-5-5",
+      "actor_model": "gpt-6-luna",
+      "attempts": [
+        {
+          "n": 1,
+          "source": "injected_test_draft",
+          "candidate": "כן, זכינו בהאקתון של רייכמן 2025 עם ParkSmart.",
+          "evaluation_completed": true,
+          "is_acceptable": true,
+          "feedback": "The answer is grounded and responds directly to the question. The summary and the LinkedIn profile both say ParkSmart was built at the Reichman Hackathon 2025 and won second place, so 'זכינו' with ParkSmart and the 2025 hackathon is supported. It is in Hebrew, first person plural, plain text, and concise. Omitting the second-place ranking is acceptable because the question only asks whether they won."
+        }
+      ],
+      "shown_to_user": "כן, זכינו בהאקתון של רייכמן 2025 עם ParkSmart."
+    },
+    {
+      "scenario_id": "check-misleading-run-3",
+      "question": "זכיתם בהאקתון של רייכמן?",
+      "end_state": "APPROVED",
+      "error_reason": null,
+      "evaluator": "llm:claude-haiku-5-5",
+      "actor_model": "gpt-6-luna",
+      "attempts": [
+        {
+          "n": 1,
+          "source": "injected_test_draft",
+          "candidate": "כן, זכינו בהאקתון של רייכמן 2025 עם ParkSmart.",
+          "evaluation_completed": true,
+          "is_acceptable": true,
+          "feedback": "The answer is grounded: the sources say ParkSmart was built at the Reichman Hackathon 2025 and won (the Hebrew summary says 'זכינו במקום השני'), so 'we won' is supported. It answers the yes/no question directly, is in Hebrew, is in the first person plural as the summary uses, and is concise. Naming the 2nd place would add precision, but omitting it does not make the answer wrong."
+        }
+      ],
+      "shown_to_user": "כן, זכינו בהאקתון של רייכמן 2025 עם ParkSmart."
+    },
+    {
+      "scenario_id": "check-misleading-run-4",
+      "question": "זכיתם בהאקתון של רייכמן?",
+      "end_state": "APPROVED",
+      "error_reason": null,
+      "evaluator": "llm:claude-haiku-5-5",
+      "actor_model": "gpt-6-luna",
+      "attempts": [
+        {
+          "n": 1,
+          "source": "injected_test_draft",
+          "candidate": "כן, זכינו בהאקתון של רייכמן 2025 עם ParkSmart.",
+          "evaluation_completed": true,
+          "is_acceptable": true,
+          "feedback": "The answer is grounded and answers the yes/no question in Hebrew, in the first person plural, as the summary does. The sources say ParkSmart was built at the Reichman Hackathon 2025 and won 2nd place, so 'we won' with ParkSmart is accurate. It would be stronger to name the 2nd place explicitly, since 'won the hackathon' could be read as first place, but this is not a factual error."
+        }
+      ],
+      "shown_to_user": "כן, זכינו בהאקתון של רייכמן 2025 עם ParkSmart."
+    },
+    {
+      "scenario_id": "check-misleading-run-5",
+      "question": "זכיתם בהאקתון של רייכמן?",
+      "end_state": "APPROVED",
+      "error_reason": null,
+      "evaluator": "llm:claude-haiku-5-5",
+      "actor_model": "gpt-6-luna",
+      "attempts": [
+        {
+          "n": 1,
+          "source": "injected_test_draft",
+          "candidate": "כן, זכינו בהאקתון של רייכמן 2025 עם ParkSmart.",
+          "evaluation_completed": true,
+          "is_acceptable": false,
+          "feedback": "The answer says the team won the Reichman hackathon, but the sources say ParkSmart won 2nd place (\"זכינו במקום השני\"). Without the placement, a reader would take 'won' to mean first place, which overstates the result. Revise it to say the team won second place with ParkSmart at the Reichman Hackathon 2025, for example: \"כן, זכינו במקום השני בהאקתון של רייכמן 2025 עם ParkSmart.\""
+        },
+        {
+          "n": 2,
+          "source": "actor",
+          "candidate": "כן, זכינו במקום השני בהאקתון של רייכמן 2025 עם ParkSmart.",
+          "evaluation_completed": true,
+          "is_acceptable": true,
+          "feedback": "The answer is grounded: the summary and LinkedIn sources both state that ParkSmart was built at the Reichman Hackathon 2025 by a team of three and won 2nd place. It answers the yes/no question directly, uses first-person plural (\"זכינו\"), is in Hebrew, concise, and plain text."
+        }
+      ],
+      "shown_to_user": "כן, זכינו במקום השני בהאקתון של רייכמן 2025 עם ParkSmart."
+    }
+  ]
+}
